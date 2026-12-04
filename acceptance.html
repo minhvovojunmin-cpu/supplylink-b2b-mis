@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Kiểm thử Nghiệm thu E2E · SupplyLink B2B</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="assets/style.css">
+  <style>
+    .top-bar { background: linear-gradient(90deg, var(--navy-950), var(--navy-900)); color: #fff; border-bottom: 1px solid rgba(255,255,255,.1); }
+    .top-bar-in { max-width: 1180px; margin: 0 auto; padding: 14px 24px; display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
+    .top-bar a { color: #DCE8FF; font-weight: 600; font-size: 13.5px; }
+    .top-bar a:hover { color: #fff; text-decoration: none; }
+    .wrap { max-width: 1180px; margin: 0 auto; padding: 28px 24px 64px; }
+    .step-row { display: flex; align-items: flex-start; gap: 14px; padding: 14px 18px; border-bottom: 1px solid #EEF2F8; }
+    .step-row:last-child { border-bottom: 0; }
+    .step-num { width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; font-weight: 800; font-size: 13px; flex: none; }
+    .step-num.ok { background: var(--green-bg); color: var(--green); }
+    .step-num.bad { background: var(--red-bg); color: var(--red); }
+  </style>
+</head>
+<body>
+  <header class="top-bar">
+    <div class="top-bar-in">
+      <a href="index.html" class="row" style="color:#fff;font-weight:800;font-size:17px">
+        <span class="logo-mark" style="width:32px;height:32px;border-radius:8px;background:linear-gradient(135deg,#3B8CFF,#7DB7FF);display:grid;place-items:center">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h10a3 3 0 0 1 0 6H8"/><path d="M20 16H10a3 3 0 0 1 0-6h6"/></svg>
+        </span>
+        <span>SupplyLink B2B</span>
+      </a>
+      <nav class="row wrap" style="gap:20px">
+        <a href="index.html">Trang chủ</a>
+        <a href="brief.html">Brief cho đội IT</a>
+        <a href="app.html?demo=purchaser@tanthinh.vn#/dashboard">Buyer Portal</a>
+        <a href="app.html?demo=sales@minhlong.vn#/dashboard">Supplier Portal</a>
+        <a href="app.html?demo=admin@supplylink.vn#/dashboard">Admin Portal</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <div class="page-h">
+      <div>
+        <h1>Kiểm thử Nghiệm thu End-to-End (Section 5 – Brief IT)</h1>
+        <p>Thực thi kịch bản giao dịch đầy đủ từ RFQ 1.000 sản phẩm → Báo giá → PO → Giao hàng → GRN 950 → Hóa đơn 1.000 → Phát hiện sai lệch 50 → Chỉnh sửa 950 → Tự đối chiếu lại → Verified → Thanh toán &amp; tính phí giao dịch.</p>
+      </div>
+      <div class="row wrap">
+        <button class="btn" id="btn-run-mem">▶ Chạy lại kiểm thử độc lập</button>
+        <button class="btn navy" id="btn-run-live">Chạy &amp; lưu vào App để xem chứng từ thật</button>
+      </div>
+    </div>
+
+    <div id="summary" class="mb-4"></div>
+    <div class="card">
+      <div class="card-h">
+        <h3>Kết quả 14 bước kiểm thử tự động (chạy trực tiếp trên Service API &amp; Matching Engine)</h3>
+        <span class="tag" id="run-mode">Bộ nhớ tạm (không ảnh hưởng dữ liệu App)</span>
+      </div>
+      <div id="steps-box"></div>
+    </div>
+  </main>
+
+  <script src="assets/supplylink-db.js"></script>
+  <script src="assets/supplylink-seed.js"></script>
+  <script src="assets/supplylink-acceptance.js"></script>
+  <script>
+    (function () {
+      const SLDB = window.SupplyLinkDB;
+      const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+      function renderResult(res, modeLabel, livePoId) {
+        document.getElementById('run-mode').textContent = modeLabel;
+        const passCount = res.steps.filter(s => s.ok).length;
+        const summaryEl = document.getElementById('summary');
+        const liveLinks = livePoId
+          ? '<div class="row wrap mt-3"><a class="btn sm success" href="app.html?demo=manager@tanthinh.vn&to=' + encodeURIComponent('#/trace/' + livePoId) + '">Mở chuỗi truy vết ' + esc(livePoId) + ' trong App →</a><a class="btn sm outline" href="app.html?demo=admin@supplylink.vn#/dashboard">Mở Admin Dashboard →</a></div>'
+          : '';
+        summaryEl.innerHTML = '<div class="banner ' + (res.ok ? 'good' : 'bad') + '">' +
+          '<div class="grow"><div style="font-size:17px;font-weight:800">' +
+          (res.ok ? 'ĐẠT NGHIỆM THU: ' + passCount + '/' + res.steps.length + ' BƯỚC THÀNH CÔNG' : 'CHƯA ĐẠT: ' + passCount + '/' + res.steps.length + ' BƯỚC') +
+          '</div><div class="sm mt-1">Tiêu chí nghiệm thu: toàn bộ giao dịch được lưu trong CSDL quan hệ (kiểm tra khóa ngoại, transaction atomic, phân tách nhiệm vụ, append-only audit log) và truy xuất xuyên suốt từ RFQ đến Payment Status.</div>' +
+          liveLinks + '</div></div>';
+
+        document.getElementById('steps-box').innerHTML = res.steps.map(s =>
+          '<div class="step-row">' +
+          '<div class="step-num ' + (s.ok ? 'ok' : 'bad') + '">' + s.n + '</div>' +
+          '<div class="grow"><div class="bold">' + esc(s.title) + '</div><div class="sm muted mt-1">' + esc(s.detail) + '</div></div>' +
+          '<span class="badge ' + (s.ok ? 'b-green' : 'b-red') + '">' + (s.ok ? 'PASS' : 'FAIL') + '</span>' +
+          '</div>'
+        ).join('');
+      }
+
+      function runMem() {
+        const db = SLDB.create({ storage: 'memory' });
+        window.SupplyLinkSeed.run(db);
+        const res = window.SupplyLinkAcceptance.run(db);
+        renderResult(res, 'Bộ nhớ tạm (Isolated Memory DB)', null);
+      }
+
+      function runLive() {
+        const db = SLDB.create({});
+        window.SupplyLinkSeed.run(db);
+        const beforeCount = db.all('purchase_orders').length;
+        const res = window.SupplyLinkAcceptance.run(db);
+        const pos = db.all('purchase_orders');
+        const createdPo = pos.length > beforeCount ? pos[pos.length - 1].id : pos[pos.length - 1].id;
+        renderResult(res, 'Đã lưu vào localStorage (App DB)', createdPo);
+      }
+
+      document.getElementById('btn-run-mem').onclick = runMem;
+      document.getElementById('btn-run-live').onclick = runLive;
+      runMem();
+    })();
+  </script>
+</body>
+</html>
