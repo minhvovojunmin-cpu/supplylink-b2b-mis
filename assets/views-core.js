@@ -611,12 +611,80 @@
 
   /* ======================= DISCREPANCY CASES ======================= */
   tabAct('tabCase', 'caseTab');
+  function contactMini(companyId) {
+    const co = DB.find('companies', companyId); if (!co) return nm(companyId);
+    const tel = (co.phone || '').replace(/\s+/g, '');
+    return '<b>' + esc(co.name) + '</b><div class="xs muted">' + esc(co.contact_name || '') +
+      (co.phone ? ' · <a href="tel:' + esc(tel) + '">' + esc(co.phone) + '</a>' : '') +
+      (co.email ? '<br><a href="mailto:' + esc(co.email) + '">' + esc(co.email) + '</a>' : '') + '</div>';
+  }
+  function contactCard(c, po, inv, me) {
+    const buyer = DB.find('companies', c.buyer_id) || {}, sup = DB.find('companies', c.supplier_id) || {};
+    const purUser = po.created_by ? DB.find('users', po.created_by) : null;
+    const appUser = po.approved_by ? DB.find('users', po.approved_by) : null;
+    const grns = DB.where('grns', g => g.po_id === po.id);
+    const rcvUser = grns.length ? DB.find('users', grns[0].received_by) : DB.where('users', u => u.company_id === c.buyer_id && u.role === 'buyer_receiving')[0];
+    const invUser = inv.created_by ? DB.find('users', inv.created_by) : null;
+    const subj = encodeURIComponent('[SupplyLink] Đàm phán xử lý sai lệch ' + c.id + ' (' + inv.id + ' / ' + po.id + ')');
+    const bodyTxt = encodeURIComponent('Chào anh/chị,\n\nLiên quan đến Discrepancy Case ' + c.id + ' (Hóa đơn ' + inv.id + ', PO ' + po.id + '), chúng tôi muốn trao đổi phương án xử lý sai lệch.\n');
+    const copyStr = co => [co.name, co.contact_name, co.phone, co.email].filter(Boolean).join(' · ');
+
+    const buyerBox = '<div class="pcard" style="' + (me.side === 'supplier' ? 'border-color:var(--blue-500);background:#F7FAFF' : '') + '">' +
+      '<div class="row between"><span class="badge b-blue">Bên Mua (Buyer)</span>' + (me.side === 'supplier' ? '<span class="xs bold" style="color:var(--blue-600)">Liên hệ để đàm phán</span>' : '') + '</div>' +
+      '<div class="bold" style="font-size:15.5px">' + esc(buyer.name) + '</div>' +
+      '<div class="xs muted">MST: <span class="mono">' + esc(buyer.tax_code || '—') + '</span> · Địa chỉ nhận hàng: ' + esc(po.delivery_address || (buyer.address + (buyer.city ? ', ' + buyer.city : ''))) + '</div>' +
+      '<div class="col xs" style="gap:4px;padding:10px 12px;background:#fff;border:1px solid var(--line);border-radius:9px">' +
+      '<div><span class="muted">Đầu mối chính:</span> <b>' + esc(buyer.contact_name || '—') + '</b></div>' +
+      '<div><span class="muted">Điện thoại:</span> ' + (buyer.phone ? '<a class="bold" href="tel:' + esc(buyer.phone.replace(/\s+/g, '')) + '">' + esc(buyer.phone) + '</a>' : '—') + '</div>' +
+      '<div><span class="muted">Email:</span> ' + (buyer.email ? '<a href="mailto:' + esc(buyer.email) + '?subject=' + subj + '&body=' + bodyTxt + '">' + esc(buyer.email) + '</a>' : '—') + '</div>' +
+      (purUser ? '<div><span class="muted">Mua hàng (lập PO):</span> ' + esc(purUser.name) + ' (<a href="mailto:' + esc(purUser.email) + '?subject=' + subj + '">' + esc(purUser.email) + '</a>)</div>' : '') +
+      (appUser ? '<div><span class="muted">Quản lý duyệt PO:</span> ' + esc(appUser.name) + ' (<a href="mailto:' + esc(appUser.email) + '?subject=' + subj + '">' + esc(appUser.email) + '</a>)</div>' : '') +
+      (rcvUser ? '<div><span class="muted">Kho nhận hàng (GRN):</span> ' + esc(rcvUser.name) + ' (<a href="mailto:' + esc(rcvUser.email) + '?subject=' + subj + '">' + esc(rcvUser.email) + '</a>)</div>' : '') +
+      '</div>' +
+      '<div class="row wrap mt-1">' +
+      (buyer.phone ? '<a class="btn sm" href="tel:' + esc(buyer.phone.replace(/\s+/g, '')) + '">Gọi Buyer</a>' : '') +
+      (buyer.email ? '<a class="btn sm outline" href="mailto:' + esc(buyer.email) + '?subject=' + subj + '&body=' + bodyTxt + '">' + ic('mail', 's14') + ' Gửi Email đàm phán</a>' : '') +
+      '<button type="button" class="btn sm outline" data-act="copyText" data-text="' + esc(copyStr(buyer)) + '">Sao chép SĐT/Email</button>' +
+      '</div></div>';
+
+    const supBox = '<div class="pcard" style="' + (me.side === 'buyer' ? 'border-color:var(--blue-500);background:#F7FAFF' : '') + '">' +
+      '<div class="row between"><span class="badge b-violet">Nhà cung ứng (Supplier)</span>' + (me.side === 'buyer' ? '<span class="xs bold" style="color:var(--blue-600)">Liên hệ để đàm phán</span>' : '') + '</div>' +
+      '<div class="bold" style="font-size:15.5px">' + esc(sup.name) + '</div>' +
+      '<div class="xs muted">MST: <span class="mono">' + esc(sup.tax_code || '—') + '</span> · Địa chỉ: ' + esc((sup.address || '') + (sup.city ? ', ' + sup.city : '')) + '</div>' +
+      '<div class="col xs" style="gap:4px;padding:10px 12px;background:#fff;border:1px solid var(--line);border-radius:9px">' +
+      '<div><span class="muted">Người đại diện:</span> <b>' + esc(sup.contact_name || '—') + '</b></div>' +
+      '<div><span class="muted">Điện thoại:</span> ' + (sup.phone ? '<a class="bold" href="tel:' + esc(sup.phone.replace(/\s+/g, '')) + '">' + esc(sup.phone) + '</a>' : '—') + '</div>' +
+      '<div><span class="muted">Email:</span> ' + (sup.email ? '<a href="mailto:' + esc(sup.email) + '?subject=' + subj + '&body=' + bodyTxt + '">' + esc(sup.email) + '</a>' : '—') + '</div>' +
+      (invUser ? '<div><span class="muted">Người xuất hóa đơn:</span> ' + esc(invUser.name) + ' (<a href="mailto:' + esc(invUser.email) + '?subject=' + subj + '">' + esc(invUser.email) + '</a>)</div>' : '') +
+      '</div>' +
+      '<div class="row wrap mt-1">' +
+      (sup.phone ? '<a class="btn sm" href="tel:' + esc(sup.phone.replace(/\s+/g, '')) + '">Gọi Nhà cung ứng</a>' : '') +
+      (sup.email ? '<a class="btn sm outline" href="mailto:' + esc(sup.email) + '?subject=' + subj + '&body=' + bodyTxt + '">' + ic('mail', 's14') + ' Gửi Email đàm phán</a>' : '') +
+      '<button type="button" class="btn sm outline" data-act="copyText" data-text="' + esc(copyStr(sup)) + '">Sao chép SĐT/Email</button>' +
+      '</div></div>';
+
+    const colsHtml = me.side === 'supplier' ? buyerBox + supBox : supBox + buyerBox;
+    return card('Thông tin liên lạc đàm phán giải quyết sai lệch (Buyer ⇄ Nhà cung ứng)', '<div class="grid g2">' + colsHtml + '</div>');
+  }
+
   App.route('/cases', (p, q, me) => {
     let list = S.cases(me).sort(byDate('created_at')); const tab = App.state.caseTab || 'open';
     const g = { open: c => ['open', 'escalated'].indexOf(c.status) >= 0, mine: c => c.status === 'open' && ((me.side === 'supplier' && c.owner_role === 'supplier') || (me.side === 'buyer' && (c.owner_role === 'receiving' || c.owner_role === 'buyer')) || (me.side === 'admin' && c.owner_role === 'platform')), done: c => ['open', 'escalated'].indexOf(c.status) < 0, all: () => true };
     const tl = [{ id: 'open', label: 'Đang mở', n: list.filter(g.open).length }, { id: 'done', label: 'Đã đóng', n: list.filter(g.done).length }, { id: 'all', label: 'Tất cả', n: list.length }];
     list = list.filter(g[tab] || g.all);
-    return { title: 'Sai lệch', html: pageHead('Sai lệch & tranh chấp', 'Mỗi sai lệch tạo một Discrepancy Case có mã, người chịu trách nhiệm, lịch sử xử lý và tự động đóng khi đối chiếu lại đạt.', '') + card('', tabs(tl, tab, 'tabCase') + table([{ h: 'Case', f: c => '<a class="mono bold" href="#/case/' + c.id + '">' + c.id + '</a>' }, { h: 'Hóa đơn', f: c => '<a class="mono" href="#/invoice/' + c.invoice_id + '">' + c.invoice_id + '</a>' }, { h: 'Loại sai lệch', f: c => '<b>' + esc(ISSUE[c.type] || c.type) + '</b>' + (c.issues && c.issues[0] ? '<div class="xs muted">' + esc(c.issues[0].message) + '</div>' : '') }, { h: 'Người xử lý', f: c => esc(OWNER[c.owner_role]) }, { h: 'NCC', f: c => nm(c.supplier_id) }, { h: 'Trạng thái', f: c => badge('case', c.status) }, { h: 'Mở lúc', f: c => '<span class="muted">' + ago(c.created_at) + '</span>' }], list, { href: c => '#/case/' + c.id, empty: 'Không có case nào', emptyHint: 'Tuyệt vời — không có sai lệch cần xử lý.', icon: 'checkc' }), { flush: true }) };
+    const cols = [
+      { h: 'Case', f: c => '<a class="mono bold" href="#/case/' + c.id + '">' + c.id + '</a>' },
+      { h: 'Hóa đơn', f: c => '<a class="mono" href="#/invoice/' + c.invoice_id + '">' + c.invoice_id + '</a>' },
+      { h: 'Loại sai lệch', f: c => '<b>' + esc(ISSUE[c.type] || c.type) + '</b>' + (c.issues && c.issues[0] ? '<div class="xs muted">' + esc(c.issues[0].message) + '</div>' : '') },
+      { h: 'Người xử lý', f: c => esc(OWNER[c.owner_role]) }
+    ];
+    if (me.side === 'supplier') cols.push({ h: 'Buyer & Liên hệ đàm phán', f: c => contactMini(c.buyer_id) });
+    else if (me.side === 'buyer') cols.push({ h: 'Nhà cung ứng & Liên hệ', f: c => contactMini(c.supplier_id) });
+    else { cols.push({ h: 'Buyer', f: c => contactMini(c.buyer_id) }, { h: 'Nhà cung ứng', f: c => contactMini(c.supplier_id) }); }
+    cols.push({ h: 'Trạng thái', f: c => badge('case', c.status) }, { h: 'Mở lúc', f: c => '<span class="muted">' + ago(c.created_at) + '</span>' });
+    const title = me.side === 'supplier' ? 'Sai lệch cần xử lý' : 'Sai lệch & tranh chấp';
+    const sub = 'Xem chi tiết sai lệch và thông tin liên lạc trực tiếp giữa Buyer và Nhà cung ứng để đàm phán phương án xử lý (sửa hóa đơn, kiểm tra lại GRN hoặc điều chỉnh PO).';
+    return { title: title, html: pageHead(title, sub, '') + card('', tabs(tl, tab, 'tabCase') + table(cols, list, { href: c => '#/case/' + c.id, empty: 'Không có case nào', emptyHint: 'Tuyệt vời — không có sai lệch cần xử lý.', icon: 'checkc' }), { flush: true }) };
   });
   App.route('/case/:id', (p, q, me) => {
     const c = DB.find('discrepancy_cases', p.id); if (!c) return notFound('case');
@@ -624,19 +692,28 @@
     const inv = DB.find('invoices', c.invoice_id), po = DB.find('purchase_orders', c.po_id), evs = DB.where('case_events', e => e.case_id === c.id).sort((a, b) => (a.at < b.at ? -1 : 1));
     const open = c.status === 'open', esc2 = c.status === 'escalated';
     let acts = '<a class="btn outline" href="#/invoice/' + inv.id + '">' + ic('receipt') + ' Mở hóa đơn</a>';
+    if (open || esc2) acts += '<button class="btn outline" data-act="caseNote" data-id="' + c.id + '">' + ic('mail') + ' Ghi nhận trao đổi</button>';
     if (me.role === 'supplier_sales' && open && c.owner_role === 'supplier') acts += '<button class="btn outline" data-act="caseDispute" data-id="' + c.id + '">Phản hồi: đã giao đủ</button><button class="btn outline" data-act="caseEscalate" data-id="' + c.id + '">Chuyển Platform</button><button class="btn" data-act="invRevise" data-id="' + inv.id + '">' + ic('edit') + ' Sửa hóa đơn</button>';
     if ((me.role === 'buyer_receiving' || me.role === 'buyer_approver') && open && c.owner_role === 'receiving') DB.where('grns', g => g.po_id === po.id).forEach(g => { acts += '<button class="btn" data-act="grnRevise" data-id="' + g.id + '">' + ic('edit') + ' Sửa ' + g.id + '</button>'; }), acts += '<button class="btn outline" data-act="caseReturn" data-id="' + c.id + '">GRN đúng — trả NCC</button>';
     if (me.role === 'buyer_approver' && open) acts += '<a class="btn outline" href="#/po/' + po.id + '">Điều chỉnh PO</a><button class="btn outline" data-act="caseEscalate" data-id="' + c.id + '">Chuyển Platform</button>';
     if (me.role === 'admin' && (esc2 || (open && c.owner_role === 'platform'))) acts += '<button class="btn danger outline" data-act="caseDecide" data-id="' + c.id + '" data-d="reject_invoice">Từ chối hóa đơn</button><button class="btn success" data-act="caseDecide" data-id="' + c.id + '" data-d="override_verify">Override → Verified</button>';
     const issues = (c.issues || []).map(i => '<tr><td><b>' + esc(i.label) + '</b></td><td>' + esc(i.line || '—') + '</td><td>' + esc(i.message) + '</td><td class="r">' + (i.variance ? num(Math.abs(i.variance)) : '—') + '</td><td class="r"><b>' + (i.variance_amount ? money(Math.abs(i.variance_amount)) : '—') + '</b></td><td>' + esc(OWNER[i.owner]) + '</td></tr>').join('');
-    const tl = evs.map(e => '<div class="tl ' + ({ created: 'red', resolved: 'green', decision: 'violet', escalate: 'amber', rematch: 'slate' }[e.type] || '') + '"><div class="pt">' + ic('check') + '</div><div class="t">' + ({ created: 'Tạo case', resolved: 'Đã giải quyết', decision: 'Quyết định Platform', escalate: 'Chuyển cấp', rematch: 'Đối chiếu lại', correction: 'Chỉnh sửa chứng từ', dispute_grn: 'NCC phản hồi', return_supplier: 'Buyer trả NCC' }[e.type] || e.type) + '</div><div class="m">' + esc(e.user_name) + ' · ' + dt(e.at) + '</div><div class="sm">' + esc(e.note) + '</div></div>').join('');
+    const tl = evs.map(e => '<div class="tl ' + ({ created: 'red', resolved: 'green', decision: 'violet', escalate: 'amber', rematch: 'slate', negotiation: 'blue' }[e.type] || '') + '"><div class="pt">' + ic('check') + '</div><div class="t">' + ({ created: 'Tạo case', resolved: 'Đã giải quyết', decision: 'Quyết định Platform', escalate: 'Chuyển cấp', rematch: 'Đối chiếu lại', correction: 'Chỉnh sửa chứng từ', dispute_grn: 'NCC phản hồi', return_supplier: 'Buyer trả NCC', negotiation: 'Trao đổi đàm phán' }[e.type] || e.type) + '</div><div class="m">' + esc(e.user_name) + ' · ' + dt(e.at) + '</div><div class="sm">' + esc(e.note) + '</div></div>').join('');
     return {
       title: c.id, html: pageHead('<span class="mono">' + c.id + '</span> ' + badge('case', c.status), esc(ISSUE[c.type] || c.type) + ' · ' + inv.id + ' · ' + po.id, acts) +
         (open || esc2 ? banner('warn', 'Người chịu trách nhiệm xử lý hiện tại: <b>' + esc(OWNER[c.owner_role]) + '</b> (' + esc(DB.name(c.owner_company_id)) + '). Hóa đơn không thể thanh toán cho đến khi case được giải quyết.') : c.resolution ? banner('good', '<b>Kết quả:</b> ' + esc(c.resolution)) : '') +
+        '<div class="mb-4">' + contactCard(c, po, inv, me) + '</div>' +
         '<div class="grid g-main"><div class="col" style="gap:16px">' + card('Sai lệch phát hiện', '<div class="tbl-wrap"><table class="tbl compact"><thead><tr><th>Loại</th><th>Dòng hàng</th><th>Mô tả</th><th class="r">Chênh SL</th><th class="r">Chênh giá trị</th><th>Chịu trách nhiệm</th></tr></thead><tbody>' + (issues || '<tr><td colspan="6" class="muted">Đã giải quyết — không còn sai lệch</td></tr>') + '</tbody></table></div>', { flush: true }) + card('Thông tin liên quan', '<div class="grid g3">' + [['Hóa đơn', '<a class="mono" href="#/invoice/' + inv.id + '">' + inv.id + '</a> (v' + inv.version + ')'], ['Giá trị hóa đơn', money(inv.total)], ['PO', '<a class="mono" href="#/po/' + po.id + '">' + po.id + '</a>'], ['Nhà cung cấp', nm(c.supplier_id)], ['Buyer', nm(c.buyer_id)], ['Số lần đối chiếu', (c.runs || []).length]].map(x => '<div><div class="xs muted">' + x[0] + '</div><div class="bold">' + x[1] + '</div></div>').join('') + '</div>') + '</div>' +
-        '<div class="col" style="gap:16px">' + card('Lịch sử xử lý', '<div class="timeline">' + tl + '</div>') + '</div></div>'
+        '<div class="col" style="gap:16px">' + card('Lịch sử xử lý & đàm phán', '<div class="timeline">' + tl + '</div>') + '</div></div>'
     };
   });
+  App.act.copyText = d => {
+    const txt = d.text || '';
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(txt).catch(() => {});
+    App.toast('Đã sao chép thông tin liên hệ', 'ok');
+  };
+  App.act.caseNote = d => formModal({ id: 'caseNote', title: 'Ghi nhận nội dung đàm phán — ' + d.id, body: hid('id', d.id) + banner('info', 'Nội dung trao đổi sẽ được lưu vào lịch sử xử lý case và thông báo cho bên đối tác.') + field('Nội dung trao đổi / thỏa thuận', '<textarea name="note" placeholder="VD: Đã gọi trao đổi với chị Minh Anh (Buyer), thống nhất xuất lại hóa đơn theo số lượng GRN 950 đôi."></textarea>'), submit: 'Lưu trao đổi' });
+  App.form.caseNote = d => App.do(() => svc.addCaseNote(App.uid(), d.id, d.note), 'Đã lưu ghi chú đàm phán và thông báo cho đối tác');
   App.act.caseDispute = d => formModal({ id: 'caseDispute', title: 'Phản hồi: đã giao đủ hàng', body: hid('id', d.id) + banner('info', 'Case sẽ chuyển cho <b>Nhân viên nhận hàng của Buyer</b> để kiểm tra lại GRN theo chứng từ thực tế.') + field('Căn cứ (vd: biên bản giao nhận số …)', '<textarea name="note"></textarea>'), submit: 'Gửi đề nghị kiểm tra GRN' });
   App.form.caseDispute = d => App.do(() => svc.disputeGRN(App.uid(), d.id, d.note), 'Đã chuyển case cho Buyer kiểm tra GRN');
   App.act.caseReturn = d => formModal({ id: 'caseReturn', title: 'Xác nhận GRN đúng thực tế', body: hid('id', d.id) + field('Kết quả kiểm tra thực tế', '<textarea name="note" placeholder="VD: Kiểm đếm lại tại kho, thực nhận 950"></textarea>'), submit: 'Trả case cho NCC' });

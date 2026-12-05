@@ -947,6 +947,22 @@
         notify({ company_id: c.supplier_id, roles: ['supplier_sales'], title: 'Buyer xác nhận GRN — vui lòng chỉnh hóa đơn (Case ' + caseId + ')', body: note, link: '#/case/' + caseId, kind: 'alert' });
       });
     };
+    svc.addCaseNote = function (actor, caseId, note) {
+      return tx(() => {
+        const u = need(actor, ['supplier_sales', 'buyer_purchaser', 'buyer_approver', 'buyer_receiving', 'admin']);
+        const c = must('discrepancy_cases', caseId);
+        if (u.role !== 'admin') sameCompany(u, u.role === 'supplier_sales' ? c.supplier_id : c.buyer_id, 'case');
+        const txt = String(note || '').trim();
+        if (!txt) throw new Error('Cần nhập nội dung trao đổi / đàm phán');
+        addCaseEvent(caseId, u, 'negotiation', txt);
+        audit(u, 'CASE_NOTE', 'case', caseId, txt);
+        if (u.role !== 'admin') {
+          const targetCompany = u.role === 'supplier_sales' ? c.buyer_id : c.supplier_id;
+          const targetRoles = u.role === 'supplier_sales' ? ['buyer_purchaser', 'buyer_approver', 'buyer_receiving'] : ['supplier_sales'];
+          notify({ company_id: targetCompany, roles: targetRoles, title: 'Ghi chú đàm phán mới — Case ' + caseId, body: u.name + ': ' + txt, link: '#/case/' + caseId, kind: 'info' });
+        }
+      });
+    };
     svc.escalateCase = function (actor, caseId, note) {
       return tx(() => {
         const u = need(actor, ['supplier_sales', 'buyer_approver']); const c = must('discrepancy_cases', caseId);

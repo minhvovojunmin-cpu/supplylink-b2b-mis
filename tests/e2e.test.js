@@ -69,6 +69,11 @@ const mFeeOk = SL.evaluateMatch({ poExists: true, poApproved: true, hasGrn: true
 t('PO + delivery fee matches when invoice matches PO fee', mFeeOk.result === 'verified' && mFeeOk.totals.invoiced === 36850000);
 const mFeeBad = SL.evaluateMatch({ poExists: true, poApproved: true, hasGrn: true, supplierPo: 'S', supplierInv: 'S', supplierGrn: ['S'], tolPct: 0.5, poDeliveryFee: 350000, invDeliveryFee: 500000, lines: [{ name: 'Gloves', known: true, ordered: 1000, price: 36500, accepted: 1000, prior: 0, invQty: 1000, invPrice: 36500 }] });
 t('excess delivery fee triggers DELIVERY_FEE_VARIANCE', mFeeBad.result === 'discrepancy' && mFeeBad.issues[0].code === 'DELIVERY_FEE_VARIANCE');
+const openCase = db.where('discrepancy_cases', c => c.status === 'open' && c.supplier_id === 'C-SAFETY')[0];
+db.svc.addCaseNote('U-SF', openCase.id, 'NCC đã gọi xác nhận với kho Buyer về số lượng thực nhận 950 đôi.');
+db.svc.addCaseNote('U-TT-APP', openCase.id, 'Buyer đồng ý phương án NCC xuất lại hóa đơn 950 đôi.');
+const negEvs = db.where('case_events', e => e.case_id === openCase.id && e.type === 'negotiation');
+t('supplier & buyer can log negotiation notes on discrepancy case', negEvs.length === 2);
 // Atomicity
 const before = JSON.stringify(db.all('rfqs').length);
 try { db.svc.createRFQ('U-TT-PUR', { title: 'Rollback test', category_id: 'cat-mro', deadline: '2099-01-01', lines: [{ product_name: 'a', qty: 1, unit: 'c' }], invite_ids: ['C-BAOAN'] }); } catch (e) { /* expected: unverified supplier */ }
