@@ -41,7 +41,10 @@
       pos.filter(p => ['in_delivery', 'partially_received'].indexOf(p.status) >= 0).forEach(p => tasks.push(actionItem('truck', 'Nhận hàng & lập GRN cho ' + esc(p.id), nm(p.supplier_id) + ' · ' + money(p.total), '#/po/' + p.id, 'Lập GRN', '')));
     }
     if (me.role === 'buyer_purchaser' || me.role === 'buyer_approver') {
-      openRfqs.filter(r => DB.where('quotations', x => x.rfq_id === r.id && x.status !== 'withdrawn').length > 0).forEach(r => tasks.push(actionItem('scale', 'So sánh báo giá cho ' + esc(r.id), esc(r.title) + ' · ' + DB.where('quotations', x => x.rfq_id === r.id && x.status !== 'withdrawn').length + ' báo giá', '#/rfq/' + r.id, 'So sánh & chọn PO', '')));
+      openRfqs.filter(r => DB.where('quotations', x => x.rfq_id === r.id && x.status !== 'withdrawn').length > 0).forEach(r => {
+        const resp = DB.rfqResponses(r.id);
+        tasks.push(actionItem('scale', 'Received Quotations: ' + esc(r.id), esc(r.title) + ' · ' + resp.quoted + '/' + resp.invited + ' báo giá (' + resp.pending + ' chờ)', '#/rfq/' + r.id, 'So sánh báo giá', r.id === 'RFQ-2026-001' ? '' : 'outline'));
+      });
     }
     openCases.forEach(c => tasks.push(actionItem('alert', 'Discrepancy Case ' + esc(c.id), esc(ISSUE[c.type] || c.type) + ' · Phụ trách: ' + esc(OWNER[c.owner_role]), '#/case/' + c.id, 'Xem case', 'outline')));
 
@@ -70,10 +73,10 @@
       { h: 'Trạng thái', f: r => badge('rfq', r.status) }
     ], rfqs.slice().sort(byDate('created_at')).slice(0, 5), { compact: true, href: r => '#/rfq/' + r.id, empty: 'Chưa có RFQ' });
 
-    const acts = (me.role !== 'buyer_receiving' ? '<a class="btn" href="#/rfq/new">' + ic('plus') + ' Tạo RFQ mới</a>' : '') + '<a class="btn outline" href="#/catalogue">' + ic('layers') + ' Danh mục & NCC</a>';
+    const acts = '<a class="btn outline" href="#/suppliers">' + ic('search') + ' Tìm nhà cung cấp</a>' + (me.role !== 'buyer_receiving' ? '<a class="btn" href="#/rfq/new">' + ic('plus') + ' Tạo RFQ mới</a>' : '');
     return {
       title: 'Buyer Dashboard',
-      html: pageHead('Buyer Portal · ' + esc(me.company.name), 'Vai trò: ' + esc(SLDB.ROLE_LABEL[me.role]) + ' · Quản lý quy trình RFQ → PO → GRN → Matching → Payment', acts) +
+      html: pageHead('Buyer Portal · ' + esc(me.company.name), 'Vai trò: ' + esc(SLDB.ROLE_LABEL[me.role]) + ' · Supplier Discovery → RFQ → Multi-Supplier Quotation → PO → GRN → 3-Way Matching', acts) +
         kpis +
         '<div class="grid g-main"><div class="col" style="gap:16px">' +
         card('Chi tiêu mua hàng 6 tháng gần nhất', chartHtml) +
@@ -199,6 +202,92 @@
         '</div></div>'
     };
   }
+
+  /* ======================= BUYER: SUPPLIER DISCOVERY & PROFILE ======================= */
+  App.route('/suppliers', (p, q, me) => {
+    const cats = DB.all('categories');
+    const fCat = App.state.supCat || 'all';
+    const fSearch = App.state.supQ || '';
+    const items = DB.discover({ q: fSearch, category: fCat });
+    const sel = App.inviteSuppliers || [];
+    const rfqDemo = DB.find('rfqs', 'RFQ-2026-001');
+
+    const demoShortcut = rfqDemo ? banner('info', '<div class="row between wrap"><span><b>Demo trình diễn báo giá nhiều nhà cung cấp:</b> Xem ngay <b>RFQ-2026-001</b> (5 nhà cung cấp được mời: 4 đã gửi báo giá, 1 đang chờ phản hồi).</span><a class="btn sm" href="#/rfq/RFQ-2026-001">Mở RFQ-2026-001 →</a></div>', 'scale') : '';
+    const selBanner = sel.length ? banner('good', '<div class="row between wrap"><span>Đã chọn <b>' + sel.length + ' nhà cung cấp</b> để gửi chung 1 RFQ (' + sel.map(id => esc(DB.name(id))).join(', ') + ').</span><div class="row"><button class="btn sm outline" data-act="clearInvSup">Bỏ chọn</button><a class="btn sm" href="#/rfq/new">' + ic('send', 's14') + ' Tạo RFQ mời ' + sel.length + ' NCC đã chọn →</a></div></div>', 'users') : '';
+
+    const filters = '<div class="row wrap between mb-4"><div class="chip-row">' +
+      '<button class="btn sm ' + (fCat === 'all' ? '' : 'outline') + '" data-act="supCat" data-id="all">Tất cả nhóm (' + DB.discover({}).length + ')</button>' +
+      cats.map(c => '<button class="btn sm ' + (fCat === c.id ? '' : 'outline') + '" data-act="supCat" data-id="' + c.id + '">' + esc(c.name) + '</button>').join('') +
+      '</div><div class="search" style="width:320px">' + ic('search', 's14') + '<input id="sup-q" value="' + esc(fSearch) + '" placeholder="Tìm tên NCC, sản phẩm (vd: găng tay), khu vực…" data-input="supSearch"></div></div>';
+
+    const cards = items.length ? '<div class="grid g2">' + items.map(item => {
+      const c = item.company, st = item.stats, picked = sel.indexOf(c.id) >= 0;
+      const catTags = (c.categories || []).map(cid => '<span class="tag">' + esc((DB.find('categories', cid) || {}).name) + '</span>').join(' ');
+      const prodList = item.products.slice(0, 3).map(pr => '<div class="row between xs" style="padding:3px 0;border-bottom:1px dashed #EEF2F8"><span>' + esc(pr.name) + '</span><span class="nowrap muted"><b>' + money(pr.unit_price) + '</b>/' + esc(pr.unit) + ' · MOQ ' + num(pr.moq) + ' · ' + pr.lead_days + ' ngày</span></div>').join('');
+      const verifiedPerf = item.hasHistory
+        ? '<div class="grid g3" style="gap:8px">' +
+            '<div><div class="xs muted">Đơn hoàn tất</div><div class="bold sm">' + st.orders + ' đơn</div></div>' +
+            '<div><div class="xs muted">Giao đúng hạn</div><div class="bold sm">' + (st.onTime != null ? pct(st.onTime, 1) + '%' : '—') + '</div></div>' +
+            '<div><div class="xs muted">Đánh giá / Điểm</div><div class="bold sm">' + (st.rating ? '★ ' + st.rating.toFixed(1) + ' (' + st.ratingCount + ')' : '—') + (st.score != null ? ' · ' + st.score + '/100' : '') + '</div></div>' +
+          '</div>'
+        : '<div class="xs muted"><span class="tag">Chưa có lịch sử giao dịch</span> Hệ thống <b>không gán điểm giả định</b> cho nhà cung cấp mới chưa phát sinh giao dịch trên nền tảng.</div>';
+
+      return '<div class="card" style="' + (picked ? 'border-color:var(--blue-500);box-shadow:0 0 0 3px var(--blue-100)' : '') + '"><div class="card-b col" style="gap:10px">' +
+        '<div class="row between wrap"><div class="row wrap"><b style="font-size:16px">' + esc(c.name) + '</b>' + (c.demo ? '<span class="tag">Demo</span>' : '') + (c.premium ? '<span class="badge b-violet">Premium</span>' : '') + '</div><span class="badge b-green">Đã xác minh</span></div>' +
+        '<div class="xs muted">' + esc(c.city) + ' · MST <span class="mono">' + esc(c.tax_code) + '</span> · Khu vực giao: ' + esc(c.delivery_area || c.city) + '</div>' +
+        '<div class="chip-row">' + catTags + '</div>' +
+        '<div style="background:#F8FAFD;border:1px solid var(--line);border-radius:9px;padding:10px 12px"><div class="xs bold muted mb-1">THÔNG TIN NCC CUNG CẤP (DANH MỤC · MOQ · LEAD TIME)</div>' +
+        '<div class="xs mb-1">MOQ: <b>' + (item.moqRange ? num(item.moqRange[0]) + (item.moqRange[1] > item.moqRange[0] ? '–' + num(item.moqRange[1]) : '') : '—') + '</b> · Lead time: <b>' + (item.leadRange ? item.leadRange[0] + (item.leadRange[1] > item.leadRange[0] ? '–' + item.leadRange[1] : '') + ' ngày' : '—') + '</b> · ' + item.products.length + ' sản phẩm</div>' +
+        (prodList || '<div class="xs muted">Chưa đăng sản phẩm</div>') + '</div>' +
+        '<div style="background:#F4F8FF;border:1px solid var(--blue-100);border-radius:9px;padding:10px 12px"><div class="xs bold mb-1" style="color:var(--navy-800)">HIỆU SUẤT XÁC THỰC BỞI SUPPLYLINK</div>' + verifiedPerf + '</div>' +
+        '<div class="row between wrap mt-1"><a class="btn sm outline" href="#/supplier/' + c.id + '">' + ic('eye', 's14') + ' Hồ sơ &amp; danh mục SP</a>' +
+        (me.side === 'buyer' && me.role !== 'buyer_receiving' ? '<button class="btn sm ' + (picked ? 'success' : '') + '" data-act="toggleInviteSup" data-id="' + c.id + '">' + (picked ? ic('check', 's14') + ' Đã chọn mời RFQ' : ic('plus', 's14') + ' Chọn mời RFQ') + '</button>' : '') +
+        '</div></div></div>';
+    }).join('') + '</div>' : '<div class="empty"><div class="ic">' + ic('search', 's24') + '</div><div class="bold">Không tìm thấy nhà cung cấp phù hợp</div></div>';
+
+    return {
+      title: 'Tìm nhà cung cấp',
+      html: pageHead('Supplier Discovery · Tìm kiếm & Đánh giá Nhà cung cấp', 'Tìm theo từ khóa, lọc nhóm hàng (MRO, Bao bì, PPE, Dụng cụ), đối chiếu hồ sơ và chọn nhiều NCC để gửi cùng 1 RFQ', '<a class="btn" href="#/rfq/new">' + ic('plus') + ' Tạo RFQ mới</a>') +
+        demoShortcut + selBanner + filters + cards
+    };
+  }, { roles: ['buyer', 'admin'] });
+
+  App.act.supCat = d => { App.state.supCat = d.id; App.refresh(); };
+  App.change.supSearch = el => { App.state.supQ = el.value; clearTimeout(App._sq); App._sq = setTimeout(() => { App.refresh(); const inp = document.getElementById('sup-q'); if (inp) { inp.focus(); inp.setSelectionRange(inp.value.length, inp.value.length); } }, 120); };
+  App.act.toggleInviteSup = d => { const i = App.inviteSuppliers.indexOf(d.id); if (i >= 0) App.inviteSuppliers.splice(i, 1); else App.inviteSuppliers.push(d.id); App.refresh(); };
+  App.act.clearInvSup = () => { App.inviteSuppliers = []; App.refresh(); };
+
+  App.route('/supplier/:id', (p, q, me) => {
+    const c = DB.find('companies', p.id);
+    if (!c || c.type !== 'supplier') return { title: 'Không tìm thấy', html: banner('bad', 'Không tìm thấy nhà cung cấp.') };
+    const prods = DB.where('products', x => x.supplier_id === c.id && x.active);
+    const st = DB.supplierStats(c.id);
+    const hasHistory = st.orders > 0 || st.ratingCount > 0 || st.deliveries > 0 || st.invoices > 0;
+    const ratings = DB.where('ratings', r => r.supplier_id === c.id).sort(byDate('at'));
+    const picked = App.inviteSuppliers.indexOf(c.id) >= 0;
+    const acts = '<a class="btn outline" href="#/suppliers">← Danh sách NCC</a>' + (me.side === 'buyer' && me.role !== 'buyer_receiving' ? '<button class="btn ' + (picked ? 'success' : '') + '" data-act="toggleInviteSup" data-id="' + c.id + '">' + (picked ? ic('check') + ' Đã chọn mời RFQ' : ic('plus') + ' Chọn mời RFQ') + '</button>' : '');
+    const declaredCard = card('1. Thông tin năng lực (NCC cung cấp)', '<div class="col sm" style="gap:8px">' +
+      '<div><span class="muted">Mã số thuế:</span> <span class="mono bold">' + esc(c.tax_code) + '</span> · ' + badge('co', c.status) + '</div>' +
+      '<div><span class="muted">Địa chỉ:</span> ' + esc(c.address) + ', ' + esc(c.city) + '</div>' +
+      '<div><span class="muted">Khu vực giao hàng:</span> ' + esc(c.delivery_area || c.city) + '</div>' +
+      '<div><span class="muted">Liên hệ:</span> ' + esc(c.contact_name) + ' · ' + esc(c.phone) + ' · ' + esc(c.email) + '</div>' +
+      '<div><span class="muted">Nhóm hàng:</span> ' + (c.categories || []).map(cid => '<span class="tag">' + esc((DB.find('categories', cid) || {}).name) + '</span>').join(' ') + '</div>' +
+      (c.description ? '<div class="muted">' + esc(c.description) + '</div>' : '') + '</div>');
+    const verifiedCard = card('2. Lịch sử vận hành xác thực bởi SupplyLink', hasHistory
+      ? '<div class="grid g2">' + [['Số đơn hàng', st.orders], ['Tỷ lệ phản hồi RFQ', st.responseRate != null ? pct(st.responseRate, 1) + '%' : '—'], ['Giao đúng hạn', st.onTime != null ? pct(st.onTime, 1) + '%' : '—'], ['Chính xác hóa đơn', st.accuracy != null ? pct(st.accuracy, 1) + '%' : '—'], ['Đánh giá TB', st.rating ? '★ ' + st.rating.toFixed(1) + ' (' + st.ratingCount + ')' : '—'], ['Điểm hiệu suất', st.score != null ? st.score + '/100' : '—']].map(x => '<div><div class="xs muted">' + x[0] + '</div><div class="bold">' + x[1] + '</div></div>').join('') + '</div>'
+      : '<div class="banner info" style="margin-bottom:0"><div><b>Nhà cung cấp mới — Chưa có lịch sử giao dịch.</b><br><span class="sm">SupplyLink phân tách dữ liệu NCC tự khai báo với hiệu suất được nền tảng xác thực, không tạo điểm giả cho NCC chưa có đơn hàng.</span></div></div>');
+    const prodTbl = table([
+      { h: 'SKU', f: x => '<span class="mono bold">' + esc(x.sku) + '</span>' },
+      { h: 'Sản phẩm & Thông số', f: x => '<b>' + esc(x.name) + '</b><div class="xs muted">' + esc(x.spec) + '</div>' },
+      { h: 'Nhóm', f: x => esc((DB.find('categories', x.category_id) || {}).name) },
+      { h: 'Giá tham khảo (chưa VAT)', cls: 'r', f: x => '<b>' + money(x.unit_price) + '</b>/' + esc(x.unit) },
+      { h: 'MOQ', cls: 'r', f: x => num(x.moq) },
+      { h: 'Lead time', cls: 'c', f: x => x.lead_days + ' ngày' },
+      { h: '', f: x => me.side === 'buyer' && me.role !== 'buyer_receiving' ? '<button class="btn sm ' + (App.cart.indexOf(x.id) >= 0 ? 'success' : 'outline') + '" data-act="toggleCart" data-id="' + x.id + '">' + (App.cart.indexOf(x.id) >= 0 ? 'Đã thêm SP' : 'Thêm SP vào RFQ') + '</button>' : '' }
+    ], prods, { compact: true, empty: 'Chưa có sản phẩm trong danh mục' });
+    const revHtml = ratings.length ? ratings.map(r => '<div style="padding:10px 0;border-bottom:1px solid #EEF2F8"><div class="row between"><b>' + nm(r.buyer_id) + '</b><span style="color:#F59E0B">' + '★'.repeat(r.score) + '</span></div><div class="sm">' + esc(r.comment) + '</div><div class="xs faint">' + dt(r.at) + '</div></div>').join('') : '<div class="muted sm">Chưa có đánh giá từ khách hàng.</div>';
+    return { title: c.name, html: pageHead(esc(c.name) + (c.demo ? ' <span class="tag">Demo</span>' : ''), 'Hồ sơ nhà cung cấp & danh mục sản phẩm', acts) + '<div class="grid g2 mb-4">' + declaredCard + verifiedCard + '</div>' + card('Danh mục sản phẩm (' + prods.length + ')', prodTbl, { flush: true }) + '<div class="mt-4">' + card('Đánh giá từ Buyer (' + ratings.length + ')', revHtml) + '</div>' };
+  });
 
   /* ======================= BUYER: CATALOGUE & SUPPLIERS ======================= */
   tabAct('tabCat', 'catTab');
@@ -528,20 +617,25 @@
 
   App.route('/acceptance', (p, q, me) => {
     const res = App.state.accResult;
-    const body = res ? '<div class="mt-4">' + banner(res.ok ? 'good' : 'bad', res.ok ? '<b>ĐẠT 14/14 TIÊU CHÍ NGHIỆM THU!</b> Toàn bộ luồng từ RFQ → Báo giá → PO → Giao hàng → GRN 950 → Hóa đơn 1.000 → Phát hiện sai lệch 50 → Chỉnh sửa 950 → Tự động đối chiếu lại → Verified → Thanh toán hoạt động đúng nghiệp vụ.' : '<b>Có bước chưa đạt!</b>') +
-      res.steps.map(s => '<div class="row between" style="padding:10px 14px;border-bottom:1px solid #EEF2F8"><div class="grow"><div class="bold sm">' + s.n + '. ' + esc(s.title) + '</div><div class="xs muted">' + esc(s.detail) + '</div></div>' + (s.ok ? '<span class="badge b-green">PASS</span>' : '<span class="badge b-red">FAIL</span>') + '</div>').join('') + '</div>' : '';
+    const renderSuite = (title, r) => '<div class="mt-4"><h3 class="mb-2">' + title + ' (' + r.steps.filter(s => s.ok).length + '/' + r.steps.length + ')</h3>' +
+      r.steps.map(s => '<div class="row between" style="padding:10px 14px;border-bottom:1px solid #EEF2F8"><div class="grow"><div class="bold sm">' + s.n + '. ' + esc(s.title) + '</div><div class="xs muted">' + esc(s.detail) + '</div></div>' + (s.ok ? '<span class="badge b-green">PASS</span>' : '<span class="badge b-red">FAIL</span>') + '</div>').join('') + '</div>';
+    const body = res ? '<div class="mt-4">' + banner(res.ok ? 'good' : 'bad', res.ok ? '<b>ĐẠT TOÀN BỘ TIÊU CHÍ NGHIỆM THU (' + (res.multi.steps.length + res.match.steps.length) + '/' + (res.multi.steps.length + res.match.steps.length) + ')!</b>' : '<b>Có bước chưa đạt!</b>') +
+      renderSuite('Phần A · Multi-Supplier Discovery → 4/5 Báo giá → So sánh → PO → 3-Way Match', res.multi) +
+      renderSuite('Phần B · End-to-End Three-Way Matching & Discrepancy Resolution (14 bước)', res.match) + '</div>' : '';
     return {
       title: 'Nghiệm thu E2E',
-      html: pageHead('Kiểm thử Nghiệm thu End-to-End (Section 5 – Development Brief)', 'Tự động tái hiện kịch bản mua 1.000 sản phẩm, nhận 950, hóa đơn 1.000 → Discrepancy → sửa 950 → Verified → Thanh toán', '<a class="btn outline" href="acceptance.html" target="_blank">Mở trang Nghiệm thu độc lập ↗</a>') +
+      html: pageHead('Kiểm thử Nghiệm thu End-to-End', 'Tự động kiểm chứng cả luồng Multi-Supplier Discovery/Quotation lẫn luồng Three-Way Matching & Discrepancy', '<a class="btn outline" href="acceptance.html" target="_blank">Mở trang Nghiệm thu độc lập ↗</a>') +
         card('Bảng điều khiển kiểm thử', '<div class="row wrap"><button class="btn" data-act="runAccMem">' + ic('play') + ' Chạy kiểm thử độc lập (bộ nhớ tạm)</button><button class="btn outline" data-act="runAccLive">' + ic('db') + ' Chạy & ghi vào CSDL hiện tại để xem chứng từ</button></div>' + body)
     };
   }, { roles: ['admin'] });
   App.act.runAccMem = () => {
     const tmp = SLDB.create({ storage: 'memory' }); window.SupplyLinkSeed.run(tmp);
-    App.state.accResult = window.SupplyLinkAcceptance.run(tmp); App.refresh();
+    const multi = window.SupplyLinkAcceptance.runMulti(tmp), match = window.SupplyLinkAcceptance.run(tmp);
+    App.state.accResult = { multi: multi, match: match, ok: multi.ok && match.ok }; App.refresh();
   };
   App.act.runAccLive = () => {
-    App.state.accResult = window.SupplyLinkAcceptance.run(DB); App.toast('Đã ghi giao dịch E2E vào CSDL hiện tại', 'ok'); App.refresh();
+    const multi = window.SupplyLinkAcceptance.runMulti(DB), match = window.SupplyLinkAcceptance.run(DB);
+    App.state.accResult = { multi: multi, match: match, ok: multi.ok && match.ok }; App.toast('Đã ghi giao dịch E2E vào CSDL hiện tại', 'ok'); App.refresh();
   };
 
   /* ======================= SHARED: TEAM & PROFILE ======================= */

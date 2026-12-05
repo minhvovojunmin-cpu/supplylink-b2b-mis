@@ -48,6 +48,7 @@
     buyer_receiving: 'Nhân viên nhận hàng', supplier_sales: 'Kinh doanh nhà cung cấp', admin: 'Platform Manager'
   };
   const sideOf = r => (r === 'admin' ? 'admin' : r.indexOf('buyer') === 0 ? 'buyer' : 'supplier');
+  const SLDB_side = sideOf;
 
   const DEFAULT_SETTINGS = {
     price_tolerance_pct: 0.5,
@@ -145,8 +146,13 @@
     else checks.push({ id: 'price', status: 'pass', label: 'Đơn giá', detail: 'Đơn giá khớp PO (trong ngưỡng ±' + (x.tolPct || 0) + '%)' });
 
     // 7. Totals
-    const invoiced = sum(known, l => l.invQty * l.invPrice) + sum(lines.filter(l => !l.known), l => l.invQty * l.invPrice);
-    const expected = sum(known, l => Math.max(0, Math.min(l.invQty, (x.hasGrn ? l.accepted : 0) - l.prior, l.ordered - l.prior)) * l.price);
+    const invFee = Number(x.invDeliveryFee) || 0;
+    const poFee = Number(x.poDeliveryFee) || 0;
+    if (x.poExists && invFee > poFee + 0.5) {
+      issues.push({ code: 'DELIVERY_FEE_VARIANCE', label: 'Phí giao hàng vượt PO', owner: 'supplier', line: 'Phí vận chuyển', expectedPrice: poFee, actualPrice: invFee, variance: invFee - poFee, variance_amount: invFee - poFee, message: 'Phí giao hàng trên hóa đơn (' + fmtN(invFee) + ' ₫) vượt phí đã duyệt trên PO (' + fmtN(poFee) + ' ₫).' });
+    }
+    const invoiced = sum(known, l => l.invQty * l.invPrice) + sum(lines.filter(l => !l.known), l => l.invQty * l.invPrice) + invFee;
+    const expected = sum(known, l => Math.max(0, Math.min(l.invQty, (x.hasGrn ? l.accepted : 0) - l.prior, l.ordered - l.prior)) * l.price) + (x.hasGrn && known.length ? poFee : 0);
     const totals = {
       poQty: sum(known, l => l.ordered), acceptedQty: sum(known, l => l.accepted), invoicedQty: sum(lines, l => l.invQty),
       expected: expected, invoiced: invoiced, variance: invoiced - expected
@@ -169,7 +175,7 @@
    * ------------------------------------------------------------------ */
   function create(opts) {
     opts = opts || {};
-    const key = opts.key || 'supplylink.db.v1';
+    const key = opts.key || 'supplylink.db.v2';
     const storage = opts.storage === 'memory' ? memStorage() : (opts.storage || (typeof localStorage !== 'undefined' ? localStorage : memStorage()));
     let state = null, fixed = null, depth = 0;
     const listeners = [];
@@ -203,8 +209,12 @@
     function nid(prefix, withYear) {
       state.seq[prefix] = (state.seq[prefix] || 0) + 1;
       const n = state.seq[prefix];
-      return withYear ? prefix + '-' + new Date(nowMs()).getUTCFullYear() + '-' + pad(n, 4) : prefix + '-' + pad(n, 5);
+      return withYear ? prefix + '-' + new Date(nowMs()).getUTCFullYear() + '-' + pad(n, prefix === 'RFQ' ? 3 : 4) : prefix + '-' + pad(n, 5);
     }
+    db.peekId = function (prefix, withYear) {
+      const n = (state.seq[prefix] || 0) + 1;
+      return withYear ? prefix + '-' + new Date(nowMs()).getUTCFullYear() + '-' + pad(n, prefix === 'RFQ' ? 3 : 4) : prefix + '-' + pad(n, 5);
+    };
 
     /* ---- table helpers ---- */
     const all = t => state.tables[t];
@@ -384,9 +394,9 @@
         if (!d.deadline) throw new Error('Cần nhập hạn nộp báo giá');
         if (new Date(d.deadline + 'T23:59:59').getTime() < nowMs()) throw new Error('Hạn nộp báo giá phải ở tương lai');
         const id = nid('RFQ', true);
-        insert('rfqs', { id: id, buyer_id: u.company_id, created_by: u.id, title: d.title.trim(), category_id: d.category_id, status: publish ? 'open' : 'draft', deadline: d.deadline, delivery_date: d.delivery_date || '', delivery_address: d.delivery_address || '', notes: d.notes || '', created_at: now(), awarded_quotation_id: null });
+        insert('rfqs', { id: id, buyer_id: u.company_id, created_by: u.id, title: d.title.trim(), category_id: d.category_id, status: publish ? 'open' : 'draft', deadline: d.deadline, delivery_date: d.delivery_date || '', delivery_address: d.delivery_address || '', notes: d.notes || '', attachments: d.attachments || [], demo: !!d.demo, created_at: now(), awarded_quotation_id: null });
         d.lines.forEach((l, i) => insert('rfq_lines', { id: nid('RFL'), rfq_id: id, line_no: i + 1, product_name: l.product_name.trim(), spec: l.spec || '', qty: Number(l.qty), unit: l.unit.trim(), product_id: l.product_id || null }));
-        let ids = (d.invite_ids || []).filter(Boolean);
+        let ids = (d.invite_ids || []).filter(Boolean).filter((x, i, a) => a.indexOf(x) === i);
         if (!ids.length) ids = where('companies', c => c.type === 'supplier' && c.status === 'verified' && (c.categories || []).indexOf(d.category_id) >= 0).map(c => c.id);
         ids.forEach(sid => {
           const s = must('companies', sid);
@@ -452,19 +462,28 @@
           return { rfq_line_id: l.id, unit_price: price, qty: qty };
         });
         if (!(Number(d.lead_days) >= 0)) throw new Error('Cần nhập thời gian giao hàng (ngày)');
-        const total = sum(lines, l => l.unit_price * l.qty);
+        const fee = d.fee_included ? 0 : Number(d.delivery_fee) || 0;
+        if (fee < 0) throw new Error('Phí vận chuyển không hợp lệ');
+        const moq = Number(d.moq) || 0;
+        if (moq < 0) throw new Error('MOQ không hợp lệ');
+        const specStatus = d.spec_status || 'full';
+        if (['full', 'partial', 'none'].indexOf(specStatus) < 0) throw new Error('Cần xác nhận mức độ đáp ứng thông số kỹ thuật');
+        if (specStatus !== 'full' && !String(d.spec_note || '').trim()) throw new Error('Cần ghi rõ nội dung chưa đáp ứng thông số kỹ thuật');
+        const extra = { moq: moq, delivery_fee: fee, fee_included: !!d.fee_included, spec_status: specStatus, spec_note: d.spec_note || '', attachments: d.attachments || [], demo: !!d.demo };
+        const goods = sum(lines, l => l.unit_price * l.qty);
+        const total = goods + fee;
         let q = where('quotations', x => x.rfq_id === rfqId && x.supplier_id === u.company_id && x.status !== 'withdrawn')[0];
         if (q) {
           if (q.status === 'selected') throw new Error('Báo giá đã được chọn — không thể sửa');
-          const before = { version: q.version, total: q.total, lead_days: q.lead_days, payment_terms: q.payment_terms, lines: where('quotation_lines', l => l.quotation_id === q.id).map(l => ({ rfq_line_id: l.rfq_line_id, unit_price: l.unit_price, qty: l.qty })) };
+          const before = { version: q.version, total: q.total, delivery_fee: q.delivery_fee || 0, lead_days: q.lead_days, payment_terms: q.payment_terms, lines: where('quotation_lines', l => l.quotation_id === q.id).map(l => ({ rfq_line_id: l.rfq_line_id, unit_price: l.unit_price, qty: l.qty })) };
           state.tables.quotation_lines = state.tables.quotation_lines.filter(l => l.quotation_id !== q.id);
-          patch('quotations', q.id, { version: q.version + 1, status: 'revised', lead_days: Number(d.lead_days), payment_terms: d.payment_terms || '', delivery_terms: d.delivery_terms || '', validity_date: d.validity_date || '', notes: d.notes || '', total: total, updated_at: now() });
+          patch('quotations', q.id, Object.assign({ version: q.version + 1, status: 'revised', lead_days: Number(d.lead_days), payment_terms: d.payment_terms || '', delivery_terms: d.delivery_terms || '', validity_date: d.validity_date || '', notes: d.notes || '', total: total, updated_at: now() }, extra));
           lines.forEach(l => insert('quotation_lines', { id: nid('QTL'), quotation_id: q.id, rfq_line_id: l.rfq_line_id, unit_price: l.unit_price, qty: l.qty }));
           revision(u, 'quotation', q.id, q.version, before, { total: total, lead_days: Number(d.lead_days), lines: lines }, d.reason || 'Điều chỉnh báo giá');
           audit(u, 'QUOTATION_REVISE', 'quotation', q.id, 'v' + q.version);
         } else {
           const id = nid('QUO', true);
-          q = insert('quotations', { id: id, rfq_id: rfqId, supplier_id: u.company_id, version: 1, status: 'submitted', lead_days: Number(d.lead_days), payment_terms: d.payment_terms || '', delivery_terms: d.delivery_terms || '', validity_date: d.validity_date || '', notes: d.notes || '', total: total, created_at: now(), updated_at: now() });
+          q = insert('quotations', Object.assign({ id: id, rfq_id: rfqId, supplier_id: u.company_id, version: 1, status: 'submitted', lead_days: Number(d.lead_days), payment_terms: d.payment_terms || '', delivery_terms: d.delivery_terms || '', validity_date: d.validity_date || '', notes: d.notes || '', total: total, created_at: now(), updated_at: now() }, extra));
           lines.forEach(l => insert('quotation_lines', { id: nid('QTL'), quotation_id: id, rfq_line_id: l.rfq_line_id, unit_price: l.unit_price, qty: l.qty }));
           audit(u, 'QUOTATION_SUBMIT', 'quotation', id, fmtN(total) + ' VND');
         }
@@ -504,7 +523,8 @@
       if (responseRate != null) { parts.push(responseRate * 0.2); w.push(0.2); }
       if (accuracy != null) { parts.push(accuracy * 0.25); w.push(0.25); }
       if (ot != null) { parts.push(ot * 0.25); w.push(0.25); }
-      const score = w.length ? Math.round(sum(parts) / sum(w) * 100) : null;
+      const hasHistory = pos.length > 0 || dl.length > 0 || invs.length > 0 || rts.length > 0;
+      const score = hasHistory && w.length ? Math.round(sum(parts) / sum(w) * 100) : null; // never invent a score for a supplier with no transaction history
       return { invites: invites.length, responded: responded, responseRate: responseRate, quotes: quotes.length, won: won, winRate: quotes.length ? won / quotes.length : null, orders: pos.length, gmv: sum(pos, p => p.total), invoices: invs.length, discrepancyInvoices: bad, accuracy: accuracy, deliveries: dl.length, onTime: ot, rating: rating, ratingCount: rts.length, score: score };
     };
     db.compare = function (rfqId, weights) {
@@ -523,16 +543,59 @@
       rows.forEach(r => {
         const ps = minTotal / (r.total / (r.coverage || 1));
         const ls = minLead / Math.max(r.lead, 1);
-        const pf = (r.perf == null ? 70 : r.perf) / 100;
-        r.score = Math.round((ps * weights.price + ls * weights.lead + pf * weights.perf) / wsum * 100);
+        // Supplier without verified platform history is NOT given an invented performance score:
+        // the performance weight is excluded and the remaining weights are renormalised.
+        const hasPerf = r.perf != null;
+        const wp = hasPerf ? weights.perf : 0;
+        const den = (weights.price + weights.lead + wp) || 1;
+        r.score = Math.round((ps * weights.price + ls * weights.lead + (hasPerf ? r.perf / 100 * wp : 0)) / den * 100);
+        r.scoreBasis = hasPerf ? 'giá + giao hàng + hiệu suất' : 'giá + giao hàng (chưa có lịch sử hiệu suất)';
       });
-      rows.sort((a, b) => b.score - a.score);
+      // Rows keep submission order — the platform never auto-selects (or auto-ranks) the cheapest supplier.
+      rows.sort((a, b) => (a.quotation.created_at < b.quotation.created_at ? -1 : 1));
       if (rows.length) {
         const lo = rows.reduce((a, b) => (b.total / b.coverage < a.total / a.coverage ? b : a));
         const fast = rows.reduce((a, b) => (b.lead < a.lead ? b : a));
-        lo.flagLowest = true; fast.flagFastest = true; rows[0].flagBest = true;
+        lo.flagLowest = true; fast.flagFastest = true;
       }
-      return { rfqLines: rl, rows: rows };
+      return { rfqLines: rl, rows: rows, pending: db.rfqResponses(rfqId).pendingList };
+    };
+    db.rfqResponses = function (rfqId) {
+      const inv = where('rfq_invites', i => i.rfq_id === rfqId);
+      const quoted = inv.filter(i => i.status === 'quoted');
+      const declined = inv.filter(i => i.status === 'declined');
+      const pendingList = inv.filter(i => ['invited', 'viewed'].indexOf(i.status) >= 0);
+      return { invited: inv.length, quoted: quoted.length, declined: declined.length, pending: pendingList.length, viewed: inv.filter(i => i.status === 'viewed').length, pendingList: pendingList, complete: inv.length > 0 && pendingList.length === 0 };
+    };
+    // Access-controlled read of quotations: buyer -> own RFQ only; supplier -> own quotation only; admin -> monitor.
+    svc.listQuotations = function (actor, rfqId) {
+      const u = actorOf(actor); const r = must('rfqs', rfqId);
+      const all = where('quotations', q => q.rfq_id === rfqId && q.status !== 'withdrawn');
+      if (u.role === 'admin') return all;
+      if (SLDB_side(u.role) === 'buyer') { sameCompany(u, r.buyer_id, 'RFQ'); return all; }
+      if (u.role === 'supplier_sales') return all.filter(q => q.supplier_id === u.company_id);
+      throw new Error('Không có quyền');
+    };
+    svc.viewRFQ = function (actor, rfqId) {
+      const u = actorOf(actor); if (u.role !== 'supplier_sales') return;
+      const inv = where('rfq_invites', i => i.rfq_id === rfqId && i.supplier_id === u.company_id)[0];
+      if (inv && inv.status === 'invited') { patch('rfq_invites', inv.id, { status: 'viewed' }); save(); }
+    };
+    // Supplier Discovery — verified suppliers only. Platform-verified metrics are kept apart from supplier-declared data.
+    db.discover = function (f) {
+      f = f || {}; const kw = String(f.q || '').trim().toLowerCase();
+      return where('companies', c => c.type === 'supplier' && c.status === 'verified').filter(c => {
+        if (f.category && f.category !== 'all' && (c.categories || []).indexOf(f.category) < 0) return false;
+        if (!kw) return true;
+        const prods = where('products', p => p.supplier_id === c.id && p.active).map(p => p.name + ' ' + p.sku + ' ' + p.spec).join(' ');
+        return (c.name + ' ' + c.city + ' ' + (c.description || '') + ' ' + prods).toLowerCase().indexOf(kw) >= 0;
+      }).map(c => {
+        const prods = where('products', p => p.supplier_id === c.id && p.active);
+        const st = db.supplierStats(c.id);
+        return { company: c, products: prods, stats: st, hasHistory: st.orders > 0 || st.ratingCount > 0 || st.deliveries > 0 || st.invoices > 0,
+          moqRange: prods.length ? [Math.min.apply(null, prods.map(p => p.moq)), Math.max.apply(null, prods.map(p => p.moq))] : null,
+          leadRange: prods.length ? [Math.min.apply(null, prods.map(p => p.lead_days)), Math.max.apply(null, prods.map(p => p.lead_days))] : null };
+      });
     };
 
     // ---------- Purchase Order ----------
@@ -546,8 +609,10 @@
         if (['submitted', 'revised'].indexOf(q.status) < 0) throw new Error('Báo giá không còn hiệu lực');
         const id = nid('PO', true);
         const ql = where('quotation_lines', l => l.quotation_id === q.id);
-        const total = sum(ql, l => l.qty * l.unit_price);
-        insert('purchase_orders', { id: id, rfq_id: rfqId, quotation_id: q.id, buyer_id: r.buyer_id, supplier_id: q.supplier_id, version: 1, status: 'pending_approval', total: total, created_by: u.id, created_at: now(), approved_by: null, approved_at: null, delivery_date: r.delivery_date, delivery_address: r.delivery_address, payment_terms: q.payment_terms, lead_days: q.lead_days, note: note || '', supplier_ack_at: null });
+        const goods = sum(ql, l => l.qty * l.unit_price);
+        const fee = Number(q.delivery_fee) || 0;
+        const total = goods + fee;
+        insert('purchase_orders', { id: id, rfq_id: rfqId, quotation_id: q.id, buyer_id: r.buyer_id, supplier_id: q.supplier_id, version: 1, status: 'pending_approval', total: total, goods_total: goods, delivery_fee: fee, moq: q.moq || 0, spec_status: q.spec_status || 'full', delivery_terms: q.delivery_terms || '', created_by: u.id, created_at: now(), approved_by: null, approved_at: null, delivery_date: r.delivery_date, delivery_address: r.delivery_address, payment_terms: q.payment_terms, lead_days: q.lead_days, note: note || '', supplier_ack_at: null });
         ql.forEach((l, i) => {
           const rl = must('rfq_lines', l.rfq_line_id); const prod = rl.product_id ? find('products', rl.product_id) : null;
           insert('po_lines', { id: nid('POL'), po_id: id, line_no: i + 1, product_name: rl.product_name, product_code: prod ? prod.sku : 'ITEM-' + pad(rl.line_no, 3), spec: rl.spec, qty: l.qty, unit: rl.unit, unit_price: l.unit_price, rfq_line_id: rl.id });
@@ -748,12 +813,14 @@
         if (!lines.length) throw new Error('Hóa đơn cần ít nhất một dòng có số lượng > 0');
         const id = nid('INV', true);
         lines.forEach(l => { if (!(Number(l.unit_price) > 0)) throw new Error('Đơn giá phải > 0'); });
-        insert('invoices', { id: id, supplier_invoice_no: d.invoice_no.trim(), po_id: poId, supplier_id: u.company_id, version: 1, status: 'submitted', issue_date: d.issue_date || now().slice(0, 10), due_date: d.due_date || '', notes: d.notes || '', total: 0, override: false, created_at: now(), created_by: u.id });
+        const invFee = Number(d.delivery_fee) || 0;
+        if (invFee < 0) throw new Error('Phí giao hàng không hợp lệ');
+        insert('invoices', { id: id, supplier_invoice_no: d.invoice_no.trim(), po_id: poId, supplier_id: u.company_id, version: 1, status: 'submitted', issue_date: d.issue_date || now().slice(0, 10), due_date: d.due_date || '', notes: d.notes || '', delivery_fee: invFee, total: 0, override: false, created_at: now(), created_by: u.id });
         lines.forEach(l => {
           const pl = find('po_lines', l.po_line_id);
           insert('invoice_lines', { id: nid('IVL'), invoice_id: id, po_line_id: pl && pl.po_id === poId ? pl.id : null, product_code: pl ? pl.product_code : (l.product_code || 'UNKNOWN'), qty: Number(l.qty), unit_price: Number(l.unit_price) });
         });
-        patch('invoices', id, { total: sum(lines, l => Number(l.qty) * Number(l.unit_price)) });
+        patch('invoices', id, { total: sum(lines, l => Number(l.qty) * Number(l.unit_price)) + invFee });
         audit(u, 'INVOICE_SUBMIT', 'invoice', id, d.invoice_no + ' · ' + poId);
         notify({ company_id: p.buyer_id, roles: ['buyer_approver'], title: 'Hóa đơn mới ' + id + ' cho ' + poId, link: '#/invoice/' + id, kind: 'info' });
         runMatching(id, 'invoice_submitted', u);
@@ -779,8 +846,10 @@
         const cur = where('invoice_lines', l => l.invoice_id === invId);
         if (!cur.length) throw new Error('Hóa đơn phải còn ít nhất một dòng hàng (nếu muốn hủy hãy nhờ Platform Manager)');
         const ver = inv.version + 1;
-        patch('invoices', invId, { version: ver, total: sum(cur, l => l.qty * l.unit_price), due_date: d.due_date || inv.due_date });
-        revision(u, 'invoice', invId, ver, before, { total: sum(cur, l => l.qty * l.unit_price), lines: cur.map(l => ({ id: l.id, qty: l.qty, unit_price: l.unit_price })) }, d.reason);
+        const invFee = d.delivery_fee != null ? Number(d.delivery_fee) : (inv.delivery_fee || 0);
+        const newTotal = sum(cur, l => l.qty * l.unit_price) + invFee;
+        patch('invoices', invId, { version: ver, delivery_fee: invFee, total: newTotal, due_date: d.due_date || inv.due_date });
+        revision(u, 'invoice', invId, ver, before, { total: newTotal, lines: cur.map(l => ({ id: l.id, qty: l.qty, unit_price: l.unit_price })) }, d.reason);
         audit(u, 'INVOICE_REVISE', 'invoice', invId, 'v' + ver + ' · ' + d.reason);
         const cs = openCase(invId); if (cs) addCaseEvent(cs.id, u, 'correction', 'Nhà cung cấp chỉnh sửa hóa đơn v' + ver + ': ' + d.reason);
         runMatching(invId, 'invoice_revised', u);
@@ -804,7 +873,7 @@
         return { key: il.id, name: pl ? pl.product_name : il.product_code, known: !!pl, ordered: pl ? pl.qty : 0, price: pl ? pl.unit_price : 0, accepted: pl ? sum(gls.filter(g => g.po_line_id === pl.id), g => g.qty_accepted) : 0, prior: prior, invQty: il.qty, invPrice: il.unit_price };
       });
       const grnSup = grns.map(g => { const dl = g.delivery_id ? find('deliveries', g.delivery_id) : null; return dl ? dl.supplier_id : (po ? po.supplier_id : null); });
-      const ev = evaluateMatch({ poExists: !!po, poApproved: !!po && PO_ACTIVE.indexOf(po.status) >= 0, hasGrn: gls.length > 0, supplierPo: po ? po.supplier_id : null, supplierInv: inv.supplier_id, supplierGrn: grnSup, lines: lines, tolPct: state.settings.price_tolerance_pct });
+      const ev = evaluateMatch({ poExists: !!po, poApproved: !!po && PO_ACTIVE.indexOf(po.status) >= 0, hasGrn: gls.length > 0, supplierPo: po ? po.supplier_id : null, supplierInv: inv.supplier_id, supplierGrn: grnSup, lines: lines, tolPct: state.settings.price_tolerance_pct, poDeliveryFee: po ? (po.delivery_fee || 0) : 0, invDeliveryFee: inv.delivery_fee || 0 });
       ev.versions = { invoice: inv.version, po: po ? po.version : null, grn: grns.map(g => g.id + '@v' + g.version) };
       return ev;
     }
@@ -894,6 +963,7 @@
       return tx(() => {
         const u = need(actor, ['admin']); const c = must('discrepancy_cases', caseId); const inv = must('invoices', c.invoice_id);
         if (['open', 'escalated'].indexOf(c.status) < 0) throw new Error('Case đã đóng');
+        if (c.status !== 'escalated' && c.owner_role !== 'platform') throw new Error('Admin chỉ xử lý tranh chấp đã được chuyển cấp (Escalated)');
         if (!String(note || '').trim()) throw new Error('Cần ghi lại căn cứ quyết định');
         if (decision === 'override_verify') {
           patch('invoices', inv.id, { status: 'verified', match_status: 'verified', override: true, override_by: u.id, override_note: note });

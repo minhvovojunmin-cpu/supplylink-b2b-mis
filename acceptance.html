@@ -33,8 +33,8 @@
       <nav class="row wrap" style="gap:20px">
         <a href="index.html">Trang chủ</a>
         <a href="brief.html">Brief cho đội IT</a>
-        <a href="app.html?demo=purchaser@tanthinh.vn#/dashboard">Buyer Portal</a>
-        <a href="app.html?demo=sales@minhlong.vn#/dashboard">Supplier Portal</a>
+        <a href="app.html?demo=purchaser@tanthinh.vn&to=%23%2Fsuppliers">Supplier Discovery</a>
+        <a href="app.html?demo=purchaser@tanthinh.vn&to=%23%2Frfq%2FRFQ-2026-001">RFQ-2026-001 (5 NCC)</a>
         <a href="app.html?demo=admin@supplylink.vn#/dashboard">Admin Portal</a>
       </nav>
     </div>
@@ -43,22 +43,32 @@
   <main class="wrap">
     <div class="page-h">
       <div>
-        <h1>Kiểm thử Nghiệm thu End-to-End (Section 5 – Brief IT)</h1>
-        <p>Thực thi kịch bản giao dịch đầy đủ từ RFQ 1.000 sản phẩm → Báo giá → PO → Giao hàng → GRN 950 → Hóa đơn 1.000 → Phát hiện sai lệch 50 → Chỉnh sửa 950 → Tự đối chiếu lại → Verified → Thanh toán &amp; tính phí giao dịch.</p>
+        <h1>Kiểm thử Nghiệm thu End-to-End (22 bước)</h1>
+        <p>Kiểm chứng toàn bộ hành trình: <b>Phần A (8 bước)</b> Supplier Discovery → Mời 5 NCC → 4/5 Báo giá → So sánh &amp; Chọn PO → 3-Way Match và <b>Phần B (14 bước)</b> Three-Way Matching &amp; Discrepancy Resolution.</p>
       </div>
       <div class="row wrap">
+        <a class="btn outline" href="app.html?demo=purchaser@tanthinh.vn&to=%23%2Frfq%2FRFQ-2026-001">Mở màn hình RFQ-2026-001 (4 báo giá + 1 chờ) →</a>
         <button class="btn" id="btn-run-mem">▶ Chạy lại kiểm thử độc lập</button>
         <button class="btn navy" id="btn-run-live">Chạy &amp; lưu vào App để xem chứng từ thật</button>
       </div>
     </div>
 
     <div id="summary" class="mb-4"></div>
-    <div class="card">
+
+    <div class="card mb-4">
       <div class="card-h">
-        <h3>Kết quả 14 bước kiểm thử tự động (chạy trực tiếp trên Service API &amp; Matching Engine)</h3>
+        <h3>Phần A · Multi-Supplier Discovery &amp; Quotation Comparison (Section 11 – Demo Acceptance)</h3>
         <span class="tag" id="run-mode">Bộ nhớ tạm (không ảnh hưởng dữ liệu App)</span>
       </div>
-      <div id="steps-box"></div>
+      <div id="steps-multi"></div>
+    </div>
+
+    <div class="card">
+      <div class="card-h">
+        <h3>Phần B · End-to-End Three-Way Matching, Discrepancy &amp; Payment Gate (14 bước)</h3>
+        <span class="tag">PO 1.000 · GRN 950 · Invoice 1.000 → sửa 950 → Verified</span>
+      </div>
+      <div id="steps-match"></div>
     </div>
   </main>
 
@@ -70,20 +80,8 @@
       const SLDB = window.SupplyLinkDB;
       const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
-      function renderResult(res, modeLabel, livePoId) {
-        document.getElementById('run-mode').textContent = modeLabel;
-        const passCount = res.steps.filter(s => s.ok).length;
-        const summaryEl = document.getElementById('summary');
-        const liveLinks = livePoId
-          ? '<div class="row wrap mt-3"><a class="btn sm success" href="app.html?demo=manager@tanthinh.vn&to=' + encodeURIComponent('#/trace/' + livePoId) + '">Mở chuỗi truy vết ' + esc(livePoId) + ' trong App →</a><a class="btn sm outline" href="app.html?demo=admin@supplylink.vn#/dashboard">Mở Admin Dashboard →</a></div>'
-          : '';
-        summaryEl.innerHTML = '<div class="banner ' + (res.ok ? 'good' : 'bad') + '">' +
-          '<div class="grow"><div style="font-size:17px;font-weight:800">' +
-          (res.ok ? 'ĐẠT NGHIỆM THU: ' + passCount + '/' + res.steps.length + ' BƯỚC THÀNH CÔNG' : 'CHƯA ĐẠT: ' + passCount + '/' + res.steps.length + ' BƯỚC') +
-          '</div><div class="sm mt-1">Tiêu chí nghiệm thu: toàn bộ giao dịch được lưu trong CSDL quan hệ (kiểm tra khóa ngoại, transaction atomic, phân tách nhiệm vụ, append-only audit log) và truy xuất xuyên suốt từ RFQ đến Payment Status.</div>' +
-          liveLinks + '</div></div>';
-
-        document.getElementById('steps-box').innerHTML = res.steps.map(s =>
+      function renderSteps(elId, steps) {
+        document.getElementById(elId).innerHTML = steps.map(s =>
           '<div class="step-row">' +
           '<div class="step-num ' + (s.ok ? 'ok' : 'bad') + '">' + s.n + '</div>' +
           '<div class="grow"><div class="bold">' + esc(s.title) + '</div><div class="sm muted mt-1">' + esc(s.detail) + '</div></div>' +
@@ -92,21 +90,39 @@
         ).join('');
       }
 
+      function renderResult(multi, match, modeLabel, livePoId) {
+        document.getElementById('run-mode').textContent = modeLabel;
+        const all = multi.steps.concat(match.steps);
+        const passCount = all.filter(s => s.ok).length;
+        const allOk = multi.ok && match.ok;
+        const summaryEl = document.getElementById('summary');
+        const liveLinks = livePoId
+          ? '<div class="row wrap mt-3"><a class="btn sm success" href="app.html?demo=manager@tanthinh.vn&to=' + encodeURIComponent('#/trace/' + livePoId) + '">Mở chuỗi truy vết ' + esc(livePoId) + ' trong App →</a><a class="btn sm outline" href="app.html?demo=admin@supplylink.vn#/dashboard">Mở Admin Dashboard →</a></div>'
+          : '';
+        summaryEl.innerHTML = '<div class="banner ' + (allOk ? 'good' : 'bad') + '">' +
+          '<div class="grow"><div style="font-size:17px;font-weight:800">' +
+          (allOk ? 'ĐẠT NGHIỆM THU: ' + passCount + '/' + all.length + ' BƯỚC THÀNH CÔNG' : 'CHƯA ĐẠT: ' + passCount + '/' + all.length + ' BƯỚC') +
+          '</div><div class="sm mt-1">Kiểm chứng đầy đủ: (1) Supplier Discovery &amp; không gán điểm giả cho NCC mới, (2) 1 RFQ mời 5 NCC nhận 4 báo giá + 1 pending, (3) phân quyền RBAC giữa Buyer/Supplier/Admin, (4) so sánh công bằng không tự chọn giá rẻ nhất, và (5) PO → GRN → Invoice → Three-Way Matching → Payment.</div>' +
+          liveLinks + '</div></div>';
+
+        renderSteps('steps-multi', multi.steps);
+        renderSteps('steps-match', match.steps);
+      }
+
       function runMem() {
         const db = SLDB.create({ storage: 'memory' });
         window.SupplyLinkSeed.run(db);
-        const res = window.SupplyLinkAcceptance.run(db);
-        renderResult(res, 'Bộ nhớ tạm (Isolated Memory DB)', null);
+        renderResult(window.SupplyLinkAcceptance.runMulti(db), window.SupplyLinkAcceptance.run(db), 'Bộ nhớ tạm (Isolated Memory DB)', null);
       }
 
       function runLive() {
         const db = SLDB.create({});
         window.SupplyLinkSeed.run(db);
-        const beforeCount = db.all('purchase_orders').length;
-        const res = window.SupplyLinkAcceptance.run(db);
+        const multi = window.SupplyLinkAcceptance.runMulti(db);
+        const match = window.SupplyLinkAcceptance.run(db);
         const pos = db.all('purchase_orders');
-        const createdPo = pos.length > beforeCount ? pos[pos.length - 1].id : pos[pos.length - 1].id;
-        renderResult(res, 'Đã lưu vào localStorage (App DB)', createdPo);
+        const createdPo = pos[pos.length - 1].id;
+        renderResult(multi, match, 'Đã lưu vào localStorage (App DB)', createdPo);
       }
 
       document.getElementById('btn-run-mem').onclick = runMem;

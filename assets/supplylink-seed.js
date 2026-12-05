@@ -19,7 +19,7 @@
 
       const co = (id, type, name, tax, city, addr, contact, email, phone, status, cats, extra) => db.all('companies').push(Object.assign({
         id: id, type: type, name: name, tax_code: tax, city: city, address: addr, contact_name: contact, email: email, phone: phone, status: status,
-        verified_at: status === 'verified' ? ts(200) : null, premium: false, categories: cats, created_at: ts(210), industry: '', description: ''
+        verified_at: status === 'verified' ? ts(200) : null, premium: false, categories: cats, created_at: ts(210), industry: '', description: '', delivery_area: 'TP.HCM & các KCN lân cận', demo: false
       }, extra || {}));
       co('C-PLATFORM', 'platform', 'SupplyLink Platform', '0312345678', 'TP. Hồ Chí Minh', '12 Nguyễn Huệ, Quận 1', 'Platform Manager', 'admin@supplylink.vn', '028 3822 0000', 'verified', []);
       co('C-TANTHINH', 'buyer', 'Công ty CP Cơ khí Tân Thịnh', '0301234501', 'Bình Dương', 'KCN VSIP 1, Thuận An', 'Nguyễn Minh Anh', 'purchaser@tanthinh.vn', '0274 3756 111', 'verified', [], { industry: 'Cơ khí chế tạo', description: 'Gia công cơ khí chính xác, 320 nhân sự.' });
@@ -32,6 +32,15 @@
       co('C-DAIPHAT', 'supplier', 'Đại Phát Tools & Hardware', '0309876504', 'TP. Hồ Chí Minh', '88 Hậu Giang, Quận 6', 'Huỳnh Đại Phát', 'sales@daiphat.vn', '028 3855 5554', 'verified', ['cat-tools', 'cat-mro', 'cat-ppe'], { description: 'Dụng cụ cầm tay, thiết bị đo, vật tư bảo trì tổng hợp.' });
       co('C-PHUONGNAM', 'supplier', 'Phương Nam Packaging & Pallets', '0309876505', 'Long An', 'KCN Hải Sơn, Đức Hòa', 'Mai Phương Nam', 'sales@phuongnam.vn', '0272 3770 555', 'verified', ['cat-pack'], { description: 'Pallet gỗ/nhựa, thùng carton, màng co.' });
       co('C-BAOAN', 'supplier', 'Bảo An PPE Co., Ltd', '0309876506', 'TP. Hồ Chí Minh', '17 Tô Ký, Quận 12', 'Châu Bảo An', 'info@baoan-ppe.vn', '028 3715 5556', 'pending', ['cat-ppe'], { created_at: ts(2) });
+      // ---- 5 clearly-labelled DEMONSTRATION suppliers for RFQ-2026-001 (illustrative, not real offers) ----
+      const dsup = [
+        ['C-DEMO01', 'Demo Supplier 01', '0319900001', 'TP. Hồ Chí Minh', 'Quận Tân Bình (dữ liệu demo)', 'sales@demo01.supplylink.demo', 'TP.HCM, Bình Dương, Đồng Nai', 'Nhà phân phối PPE nhập khẩu – dữ liệu minh họa.', 'U-D01'],
+        ['C-DEMO02', 'Demo Supplier 02', '0319900002', 'Bình Dương', 'Thuận An (dữ liệu demo)', 'sales@demo02.supplylink.demo', 'Toàn miền Nam – giao nhanh 3 ngày', 'Kho PPE khu vực Bình Dương – dữ liệu minh họa.', 'U-D02'],
+        ['C-DEMO03', 'Demo Supplier 03', '0319900003', 'Long An', 'Đức Hòa (dữ liệu demo)', 'sales@demo03.supplylink.demo', 'Long An, TP.HCM (giao theo xe tải)', 'Nhà sản xuất găng tay quy mô vừa – dữ liệu minh họa.', 'U-D03'],
+        ['C-DEMO04', 'Demo Supplier 04', '0319900004', 'Đồng Nai', 'Biên Hòa (dữ liệu demo)', 'sales@demo04.supplylink.demo', 'Đồng Nai, TP.HCM, Bình Dương', 'Nhà phân phối vật tư bảo hộ – dữ liệu minh họa.', 'U-D04'],
+        ['C-DEMO05', 'Demo Supplier 05', '0319900005', 'TP. Hồ Chí Minh', 'Quận 12 (dữ liệu demo)', 'sales@demo05.supplylink.demo', 'TP.HCM', 'Nhà cung cấp mới đăng ký – chưa có lịch sử giao dịch trên nền tảng.', 'U-D05']
+      ];
+      dsup.forEach((s, i) => co(s[0], 'supplier', s[1], s[2], s[3], s[4], 'Đại diện ' + s[1], s[5], '0900 000 00' + (i + 1), 'verified', ['cat-ppe'], { demo: true, delivery_area: s[6], description: s[7], created_at: ts(i === 4 ? 4 : 190), verified_at: ts(i === 4 ? 3 : 180) }));
 
       const U = (id, cid, name, email, role) => db.all('users').push({ id: id, company_id: cid, name: name, email: email, password_hash: hash('demo123'), role: role, status: 'active', created_at: ts(200) });
       U('U-ADMIN', 'C-PLATFORM', 'Hà Thu Trang', 'admin@supplylink.vn', 'admin');
@@ -51,6 +60,7 @@
       U('U-DP', 'C-DAIPHAT', 'Huỳnh Đại Phát', 'sales@daiphat.vn', 'supplier_sales');
       U('U-PN', 'C-PHUONGNAM', 'Mai Phương Nam', 'sales@phuongnam.vn', 'supplier_sales');
       U('U-BA', 'C-BAOAN', 'Châu Bảo An', 'info@baoan-ppe.vn', 'supplier_sales');
+      dsup.forEach((s, i) => U(s[8], s[0], 'Đại diện ' + s[1], s[5], 'supplier_sales'));
 
       // ---- product catalogue ----
       const P = {};
@@ -91,6 +101,7 @@
       prod('C-SAFETY', 'cat-ppe', 'GIAY-BH', 'Giày bảo hộ mũi thép', 'Chống đâm xuyên, size 38–44', 'đôi', 320000, 20, 5);
       db.all('products').push({ id: 'P-9999', supplier_id: 'C-BAOAN', category_id: 'cat-ppe', sku: 'BA-FACE', name: 'Tấm che mặt chống hóa chất', spec: 'PC trong suốt', unit: 'cái', unit_price: 68000, moq: 20, lead_days: 5, active: true });
       P['N95-01'].lead_days = 3;
+      [[0, 36500, 500, 5], [1, 38000, 200, 3], [2, 35800, 1000, 8], [3, 37200, 500, 4], [4, 37000, 500, 5]].forEach(x => prod(dsup[x[0]][0], 'cat-ppe', 'GLOVE-NIT', 'Găng tay bảo hộ phủ Nitrile', 'Phủ Nitrile lòng bàn tay, size M–XL, đạt EN 388 (giá minh họa)', 'đôi', x[1], x[2], x[3]));
       db.all('categories'); // noop
 
       // seed counters so generated ids don't collide with fixed ones
@@ -102,7 +113,7 @@
         dv: { co: 'C-DAIVIET', pur: 'U-DV-PUR', app: 'U-DV-APP', rcv: 'U-DV-RCV', addr: 'KCN Tân Tạo, Bình Tân, TP.HCM' },
         sx: { co: 'C-SAIGONXANH', pur: 'U-SX-PUR', app: 'U-SX-APP', rcv: 'U-SX-RCV', addr: 'KCN Long Thành, Đồng Nai' }
       };
-      const SUP = { ml: { co: 'C-MINHLONG', u: 'U-ML' }, hg: { co: 'C-HOANGGIA', u: 'U-HG' }, sf: { co: 'C-SAFETY', u: 'U-SF' }, dp: { co: 'C-DAIPHAT', u: 'U-DP' }, pn: { co: 'C-PHUONGNAM', u: 'U-PN' } };
+      const SUP = { ml: { co: 'C-MINHLONG', u: 'U-ML' }, hg: { co: 'C-HOANGGIA', u: 'U-HG' }, sf: { co: 'C-SAFETY', u: 'U-SF' }, dp: { co: 'C-DAIPHAT', u: 'U-DP' }, pn: { co: 'C-PHUONGNAM', u: 'U-PN' }, d1: { co: 'C-DEMO01', u: 'U-D01' }, d2: { co: 'C-DEMO02', u: 'U-D02' } };
       const ST = ['rfq', 'quoted', 'po', 'approved', 'accepted', 'delivery', 'grn', 'invoice', 'paid'];
 
       function flow(o) {
@@ -165,6 +176,35 @@
         if (o.rate) at(10, () => svc.rateSupplier(B.app, po, o.rate, o.rateNote || 'Giao hàng đúng hẹn, chứng từ đầy đủ.'));
         return { rfq: rfq, po: po, inv: inv };
       }
+
+      // ===== RFQ-2026-001 — DEMONSTRATION RFQ: 5 suppliers invited, 4 quotations received, 1 pending =====
+      // (illustrative prices, excl. VAT — demonstration data, not real supplier offers)
+      db.at(3, () => {
+        const rfq = svc.createRFQ('U-TT-PUR', {
+          title: 'Găng tay bảo hộ phủ Nitrile – 1.000 đôi', category_id: 'cat-ppe', deadline: day(-7), delivery_date: day(-14), delivery_address: 'TP. Hồ Chí Minh',
+          notes: 'RFQ MINH HỌA (dữ liệu demo). Yêu cầu và thông số giống hệt nhau cho cả 5 nhà cung cấp được mời. Giá chưa gồm VAT.',
+          attachments: [{ name: 'Yeu-cau-ky-thuat-gang-tay-nitrile.pdf', size: 184320 }], demo: true,
+          lines: [{ product_name: 'Găng tay bảo hộ phủ Nitrile', spec: 'Phủ Nitrile lòng bàn tay, size M–XL, đạt EN 388', qty: 1000, unit: 'đôi', product_id: P['GLOVE-NIT'].id }],
+          invite_ids: dsup.map(s => s[0])
+        });
+        const line = db.where('rfq_lines', l => l.rfq_id === rfq)[0];
+        const quotes = [
+          [2.0, 'U-D01', 36500, 350000, false, 5, 'Net 30', 500, 'full', ''],
+          [1.7, 'U-D02', 38000, 0, true, 3, 'Net 15', 200, 'full', ''],
+          [1.2, 'U-D03', 35800, 500000, false, 8, '50% advance', 1000, 'partial', 'Đáp ứng size M–L; size XL giao đợt 2 — cần xác nhận mẫu.'],
+          [0.6, 'U-D04', 37200, 0, true, 4, 'Net 30', 500, 'full', '']
+        ];
+        quotes.forEach(x => db.at(x[0], () => svc.submitQuotation(x[1], rfq, {
+          lead_days: x[5], payment_terms: x[6], delivery_terms: 'Giao tại TP. Hồ Chí Minh', validity_date: day(-20), moq: x[7], delivery_fee: x[3], fee_included: x[4], demo: true,
+          spec_status: x[8], spec_note: x[9], attachments: [{ name: 'Bao-gia-' + x[1] + '.pdf', size: 92160 }], notes: 'Báo giá minh họa, chưa gồm VAT.',
+          lines: [{ rfq_line_id: line.id, qty: 1000, unit_price: x[2] }]
+        })));
+        svc.viewRFQ('U-D05', rfq);
+      });
+
+      // Verified history for Demo Supplier 01 & 02 (Demo Supplier 05 intentionally has NO history → no performance score)
+      flow({ buyer: 'sx', cat: 'cat-ppe', stage: 'paid', d0: 90, title: 'Găng tay Nitrile đợt 1', items: [{ sku: 'GLOVE-NIT', qty: 2000 }], sup: [{ k: 'd1', f: 1, lead: 5 }, { k: 'sf', f: 1.1, lead: 4 }], rate: 4, rateNote: 'Giao đúng hẹn.' });
+      flow({ buyer: 'dv', cat: 'cat-ppe', stage: 'paid', d0: 70, title: 'Găng tay Nitrile đợt 2', items: [{ sku: 'GLOVE-NIT', qty: 1500 }], sup: [{ k: 'd2', f: 1, lead: 3 }, { k: 'd1', f: 1.03, lead: 5 }], rate: 5, rateNote: 'Giao nhanh, chứng từ đầy đủ.' });
 
       // Historical, fully paid transactions (build revenue & supplier performance history)
       flow({ buyer: 'tt', cat: 'cat-ppe', stage: 'paid', d0: 168, title: 'Găng tay & kính bảo hộ Q2', items: [{ sku: 'G-CUT5', qty: 3000 }, { sku: 'KINH-01', qty: 800 }], sup: [{ k: 'sf', f: 1, lead: 5 }, { k: 'dp', f: 1.06, lead: 4 }], rate: 5 });

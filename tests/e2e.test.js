@@ -43,6 +43,13 @@ console.log('\n== Acceptance scenario (brief §5) on seeded DB ==');
 const res = Acc.run(db);
 res.steps.forEach(s => { console.log((s.ok ? '  ✓ ' : '  ✗ ') + s.n + '. ' + s.title + '\n       ' + s.detail); if (!s.ok) fail++; });
 
+console.log('\n== Multi-supplier scenario (Supplier Discovery → 4/5 quotations → PO → 3-way match) ==');
+const res2 = Acc.runMulti(db);
+res2.steps.forEach(s => { console.log((s.ok ? '  ✓ ' : '  ✗ ') + s.n + '. ' + s.title + '\n       ' + s.detail); if (!s.ok) fail++; });
+const demo = db.rfqResponses('RFQ-2026-001');
+t('seeded demo RFQ-2026-001: 5 invited / 4 quoted / 1 pending', demo.invited === 5 && demo.quoted === 4 && demo.pending === 1, JSON.stringify(demo));
+t('Demo Supplier 05 has no invented score', db.supplierStats('C-DEMO05').score === null);
+
 console.log('\n== Permissions & integrity ==');
 const thr = (name, fn) => { try { fn(); fail++; console.log('  ✗', name, '(không bị chặn)'); } catch (e) { console.log('  ✓', name, '→', e.message); } };
 thr('supplier cannot create RFQ', () => db.svc.createRFQ('U-ML', { title: 'x', category_id: 'cat-mro', deadline: '2099-01-01', lines: [{ product_name: 'a', qty: 1, unit: 'c' }] }));
@@ -54,6 +61,14 @@ thr('supplier cannot revise another supplier invoice', () => { const i = db.wher
 thr('revise invoice without reason', () => { const i = db.where('invoices', x => x.status === 'discrepancy')[0]; const il = db.where('invoice_lines', l => l.invoice_id === i.id)[0]; db.svc.reviseInvoice(db.where('users', u => u.company_id === i.supplier_id)[0].id, i.id, { reason: '', lines: [{ id: il.id, qty: 1, unit_price: 1 }] }); });
 thr('GRN over ordered quantity', () => { const po = db.where('purchase_orders', p => p.status === 'in_delivery')[0]; const pl = db.where('po_lines', l => l.po_id === po.id)[0]; db.svc.createGRN('U-TT-RCV', po.id, { lines: [{ po_line_id: pl.id, qty_received: pl.qty + 1, qty_accepted: pl.qty + 1 }] }); });
 thr('FK violation on insert (grn → missing PO)', () => db.tx(() => db.insert('grns', { id: 'GRN-X', po_id: 'PO-NOT-EXIST', version: 1 })));
+thr('admin cannot amend PO', () => { const po = db.where('purchase_orders', p => p.status === 'approved')[0]; db.svc.amendPO('U-ADMIN', po.id, { reason: 'x', lines: [] }); });
+thr('admin cannot revise GRN', () => { const g = db.all('grns')[0]; db.svc.reviseGRN('U-ADMIN', g.id, { reason: 'x', lines: [] }); });
+thr('admin cannot revise invoice', () => { const i = db.where('invoices', x => x.status === 'discrepancy')[0]; db.svc.reviseInvoice('U-ADMIN', i.id, { reason: 'x', lines: [] }); });
+thr('admin cannot resolve non-escalated supplier case', () => { const c = db.where('discrepancy_cases', x => x.status === 'open' && x.owner_role === 'supplier')[0]; db.svc.resolveEscalation('U-ADMIN', c.id, 'override_verify', 'test'); });
+const mFeeOk = SL.evaluateMatch({ poExists: true, poApproved: true, hasGrn: true, supplierPo: 'S', supplierInv: 'S', supplierGrn: ['S'], tolPct: 0.5, poDeliveryFee: 350000, invDeliveryFee: 350000, lines: [{ name: 'Gloves', known: true, ordered: 1000, price: 36500, accepted: 1000, prior: 0, invQty: 1000, invPrice: 36500 }] });
+t('PO + delivery fee matches when invoice matches PO fee', mFeeOk.result === 'verified' && mFeeOk.totals.invoiced === 36850000);
+const mFeeBad = SL.evaluateMatch({ poExists: true, poApproved: true, hasGrn: true, supplierPo: 'S', supplierInv: 'S', supplierGrn: ['S'], tolPct: 0.5, poDeliveryFee: 350000, invDeliveryFee: 500000, lines: [{ name: 'Gloves', known: true, ordered: 1000, price: 36500, accepted: 1000, prior: 0, invQty: 1000, invPrice: 36500 }] });
+t('excess delivery fee triggers DELIVERY_FEE_VARIANCE', mFeeBad.result === 'discrepancy' && mFeeBad.issues[0].code === 'DELIVERY_FEE_VARIANCE');
 // Atomicity
 const before = JSON.stringify(db.all('rfqs').length);
 try { db.svc.createRFQ('U-TT-PUR', { title: 'Rollback test', category_id: 'cat-mro', deadline: '2099-01-01', lines: [{ product_name: 'a', qty: 1, unit: 'c' }], invite_ids: ['C-BAOAN'] }); } catch (e) { /* expected: unverified supplier */ }

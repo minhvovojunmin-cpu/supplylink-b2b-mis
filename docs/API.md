@@ -2,35 +2,35 @@
 
 Đặc tả này ánh xạ trực tiếp từ tầng service trong `assets/supplylink-db.js` để đội ngũ IT triển khai trên Backend thực tế (Node.js / Python / Java + PostgreSQL).
 
-## 1. Quy tắc dữ liệu & Bảo toàn toàn vẹn (Appendix D4)
+## 1. Phân tách Dữ liệu Marketplace & Kho Giao dịch D1–D5
 
-1. **Referential Integrity:** Toàn bộ bảng con bắt buộc kiểm tra khóa ngoại (`rfq_lines.rfq_id`, `po_lines.po_id`, `grn_lines.grn_id`, `invoice_lines.invoice_id`, ...).
-2. **Atomic Transactions:** Mọi thao tác tạo/chỉnh sửa chứng từ phải nằm trong database transaction (`BEGIN ... COMMIT / ROLLBACK`).
-3. **Separation of Duties (RBAC):**
-   - Người tạo PO (`buyer_purchaser`) không thể tự phê duyệt PO đó (`approved_by != created_by`).
-   - Supplier chỉ được sửa `invoices` thuộc `company_id` của mình; Buyer Approver sửa `purchase_orders`; Buyer Receiving/Approver sửa `grns`.
-4. **Append-only Audit & Version Control:** Mọi chỉnh sửa PO / GRN / Quotation / Invoice bắt buộc ghi nhận `reason`, tạo phiên bản mới (`version + 1`), lưu `before/after` vào `revisions` và nối tiếp vào `audit_log` (không có API `PUT`/`DELETE` trên `audit_log`).
-5. **Payment Gate:** Chỉ hóa đơn ở trạng thái `verified` (hoặc `payment_authorized`) mới được phép gọi endpoint thanh toán. Hóa đơn thiếu GRN luôn dừng ở `pending_review`.
+- **Marketplace Master Data (tách biệt với ERD Three-Way Matching):** `companies` (hồ sơ Buyer/Supplier, trạng thái xác minh, khu vực giao hàng), `categories`, `products` (danh mục sản phẩm, SKU, MOQ, lead time), `ratings`.
+- **D1 – D2 (Sourcing):** `rfqs`, `rfq_lines`, `rfq_invites` (1 RFQ → N Suppliers), `quotations` (1 RFQ → N Quotations, kèm `moq`, `delivery_fee`, `fee_included`, `spec_status`, `spec_note`, `attachments`), `quotation_lines`, `revisions`.
+- **D3 – D5 (PO, GRN, Three-Way Matching):** Giữ nguyên ERD 11 thực thể trong Báo cáo MIS (`purchase_orders`, `po_lines`, `grns`, `grn_lines`, `invoices`, `invoice_lines`, `matching_runs`, `discrepancy_cases`, `document_revisions`, `audit_log`).
 
-## 2. Danh sách Endpoints (REST API)
+## 2. Quy tắc Bảo toàn & Kiểm soát Truy cập (RBAC)
+
+1. **Referential Integrity & Atomic Transactions:** Mọi bản ghi con kiểm tra khóa ngoại và bọc trong database transaction.
+2. **Cách ly báo giá theo vai trò:**
+   - Buyer chỉ xem được báo giá thuộc RFQ của chính doanh nghiệp mình (`rfq.buyer_id == user.company_id`).
+   - Supplier chỉ xem và chỉnh sửa báo giá của chính công ty mình (`quotation.supplier_id == user.company_id`), tuyệt đối không truy cập giá của đối thủ.
+   - Admin (Platform Manager) chỉ có quyền giám sát và xử lý tranh chấp đã chuyển cấp (`escalated`), **không có quyền tự ý sửa chứng từ giao dịch (RFQ, PO, GRN, Invoice)** của Buyer hay Supplier.
+3. **Separation of Duties:** Người tạo PO không tự duyệt PO; Receiving Personnel quản lý GRN; mỗi lần sửa đều lưu version mới và nối tiếp `audit_log` (append-only).
+4. **Payment Gate:** Chỉ hóa đơn `verified` (hoặc `payment_authorized`) mới được phép thanh toán; hóa đơn thiếu GRN luôn dừng ở `pending_review`.
+
+## 3. Danh sách Endpoints (REST API)
 
 | Nhóm | Method & Path | Service tương ứng (`supplylink-db.js`) |
 | :--- | :--- | :--- |
-| Auth & Onboarding | `POST /api/auth/login` | `svc.login(email, password)` |
-| Auth & Onboarding | `POST /api/companies/register` | `svc.registerBusiness(payload)` |
+| Auth & Onboarding | `POST /api/auth/login` · `POST /api/companies/register` | `svc.login` · `svc.registerBusiness` |
+| Supplier Discovery | `GET /api/suppliers?q=&category=` | `db.discover(filter)` |
 | Admin Verification | `POST /api/admin/companies/:id/verify` | `svc.verifyCompany(actor, id, decision, note)` |
 | Catalogue | `PUT /api/supplier/products/:id?` | `svc.saveProduct(actor, payload)` |
-| RFQ | `POST /api/rfqs` | `svc.createRFQ(actor, payload, publish)` |
-| RFQ | `POST /api/rfqs/:id/quotations` | `svc.submitQuotation(actor, rfqId, payload)` |
-| DSS Comparison | `GET /api/rfqs/:id/compare?price=50&lead=25&perf=25` | `db.compare(rfqId, weights)` |
-| Purchase Order | `POST /api/rfqs/:id/award` | `svc.createPO(actor, rfqId, quotationId, note)` |
-| Purchase Order | `POST /api/pos/:id/approve` / `reject` | `svc.approvePO` / `svc.rejectPO` |
-| Purchase Order | `PATCH /api/pos/:id` | `svc.amendPO(actor, poId, payload)` (tự động re-match) |
-| Supplier Ack | `POST /api/pos/:id/ack` | `svc.ackPO(actor, poId, accept, note)` |
-| Delivery & GRN | `POST /api/pos/:id/deliveries` | `svc.createDelivery(actor, poId, payload)` |
-| Delivery & GRN | `POST /api/pos/:id/grns` / `PATCH /api/grns/:id` | `svc.createGRN` / `svc.reviseGRN` (tự động re-match) |
-| Invoice & Matching | `POST /api/pos/:id/invoices` / `PATCH /api/invoices/:id` | `svc.submitInvoice` / `svc.reviseInvoice` (tự động re-match) |
-| Matching Engine | `POST /api/invoices/:id/match` | `svc.rematch(actor, invId)` |
+| RFQ & Invitations | `POST /api/rfqs` · `POST /api/rfqs/:id/view` | `svc.createRFQ` · `svc.viewRFQ` |
+| Quotations | `POST /api/rfqs/:id/quotations` · `GET /api/rfqs/:id/quotations` | `svc.submitQuotation` · `svc.listQuotations` |
+| Comparison (DSS) | `GET /api/rfqs/:id/compare?price=50&lead=25&perf=25` | `db.compare(rfqId, weights)` |
+| Purchase Order | `POST /api/rfqs/:id/award` · `POST /api/pos/:id/approve` | `svc.createPO` · `svc.approvePO` |
+| Delivery & GRN | `POST /api/pos/:id/deliveries` · `POST /api/pos/:id/grns` | `svc.createDelivery` · `svc.createGRN` |
+| Invoice & Matching | `POST /api/pos/:id/invoices` · `PATCH /api/invoices/:id` | `svc.submitInvoice` · `svc.reviseInvoice` |
 | Discrepancy Case | `POST /api/cases/:id/dispute-grn` / `return` / `escalate` / `resolve` | `svc.disputeGRN`, `returnCase`, `escalateCase`, `resolveEscalation` |
-| Payment & Fee | `POST /api/invoices/:id/authorize-payment` / `pay` | `svc.authorizePayment` / `svc.recordPayment` |
-| Audit & Reports | `GET /api/admin/audit` | Đọc `audit_log` (chỉ đọc, không sửa/xóa) |
+| Payment & Fee | `POST /api/invoices/:id/authorize-payment` / `pay` | `svc.authorizePayment` · `svc.recordPayment` |

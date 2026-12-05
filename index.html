@@ -24,9 +24,10 @@
     .sec { max-width: 1240px; margin: 0 auto; padding: 56px 24px; }
     .sec-alt { background: #fff; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
     .sec-t { font-size: 28px; font-weight: 800; color: var(--navy-900); }
-    .sec-p { color: var(--muted); margin-top: 6px; font-size: 15px; max-width: 720px; }
+    .sec-p { color: var(--muted); margin-top: 6px; font-size: 15px; max-width: 780px; }
     .wf-card { background: #fff; border: 1px solid var(--line); border-radius: 12px; padding: 16px; position: relative; }
-    .wf-n { width: 28px; height: 28px; border-radius: 8px; background: var(--blue-50); color: var(--blue-600); font-weight: 800; font-size: 13px; display: grid; place-items: center; margin-bottom: 10px; }
+    .wf-card.hl { border-color: var(--blue-500); background: #F7FAFF; }
+    .wf-n { display: inline-flex; align-items: center; justify-content: center; min-width: 28px; height: 28px; padding: 0 8px; border-radius: 8px; background: var(--blue-50); color: var(--blue-600); font-weight: 800; font-size: 12.5px; margin-bottom: 10px; }
     .portal-card { background: #fff; border: 1px solid var(--line); border-radius: 14px; padding: 22px; display: flex; flex-direction: column; gap: 12px; box-shadow: var(--shadow); }
     .portal-card ul { margin: 0; padding-left: 18px; color: var(--muted); font-size: 13.5px; display: flex; flex-direction: column; gap: 6px; }
     .footer { background: var(--navy-950); color: #9FB3D6; padding: 36px 24px; font-size: 13px; }
@@ -44,7 +45,7 @@
         <span>SupplyLink B2B</span>
       </a>
       <nav class="lnav-links">
-        <a href="#workflow">Quy trình 8 bước</a>
+        <a href="#workflow">Hành trình 9 bước</a>
         <a href="#matching">Three-Way Matching</a>
         <a href="#portals">3 Cổng nghiệp vụ</a>
         <a href="brief.html">Brief cho đội IT</a>
@@ -62,12 +63,12 @@
       <div>
         <div class="hero-pill">Đồ án MIS · Nhóm 07 – ĐH Bách Khoa TP.HCM (HCMUT)</div>
         <h1>Nền tảng số hóa quy trình mua hàng công nghiệp <span style="color:#7DB7FF">RFQ-to-Pay</span> cho SME Việt Nam</h1>
-        <p class="hero-sub">Không chỉ là sàn thương mại điện tử B2B: SupplyLink kết nối doanh nghiệp sản xuất (<b>Buyer</b>) và nhà cung cấp công nghiệp (<b>Supplier</b>) qua một sổ cái thống nhất — từ tạo RFQ, so sánh báo giá DSS, phê duyệt PO, xác nhận GRN đến đối chiếu 3 bên (<b>Three-Way Matching</b>) và theo dõi thanh toán.</p>
+        <p class="hero-sub">Kết nối hai chiều giữa doanh nghiệp sản xuất (<b>Buyer</b>) và nhà cung cấp công nghiệp (<b>Supplier</b>): từ <b>Supplier Discovery</b>, gửi 1 RFQ tới nhiều nhà cung cấp, nhận &amp; so sánh báo giá song song, phê duyệt PO, xác nhận GRN đến đối chiếu 3 bên (<b>Three-Way Matching</b>) và theo dõi thanh toán.</p>
         <div class="row wrap mt-5" style="gap:10px">
-          <a class="btn lg" href="app.html?demo=purchaser@tanthinh.vn#/dashboard">Buyer Portal</a>
-          <a class="btn lg outline" style="background:rgba(255,255,255,.1);color:#fff;border-color:rgba(255,255,255,.25)" href="app.html?demo=sales@minhlong.vn#/dashboard">Supplier Portal</a>
-          <a class="btn lg outline" style="background:rgba(255,255,255,.1);color:#fff;border-color:rgba(255,255,255,.25)" href="app.html?demo=admin@supplylink.vn#/dashboard">Admin Portal</a>
-          <a class="btn lg success" href="acceptance.html">▶ Chạy Test E2E (14 bước)</a>
+          <a class="btn lg" href="app.html?demo=purchaser@tanthinh.vn&to=%23%2Frfq%2FRFQ-2026-001">★ Demo Báo giá 5 NCC (RFQ-2026-001)</a>
+          <a class="btn lg outline" style="background:rgba(255,255,255,.1);color:#fff;border-color:rgba(255,255,255,.25)" href="app.html?demo=purchaser@tanthinh.vn&to=%23%2Fsuppliers">Tìm Nhà cung cấp</a>
+          <a class="btn lg outline" style="background:rgba(255,255,255,.1);color:#fff;border-color:rgba(255,255,255,.25)" href="app.html?demo=sales@demo05.supplylink.demo&to=%23%2Frfqs">Supplier RFQ Inbox</a>
+          <a class="btn lg success" href="acceptance.html">▶ Test E2E (22 bước)</a>
         </div>
       </div>
 
@@ -75,14 +76,14 @@
         <div class="row between mb-3">
           <div>
             <div class="xs" style="color:#9CC0FF;letter-spacing:.06em;text-transform:uppercase;font-weight:700">Dữ liệu vận hành trực tiếp (Live Engine)</div>
-            <div style="font-size:17px;font-weight:800;margin-top:2px">Chuỗi chứng từ liên kết &amp; đối chiếu</div>
+            <div style="font-size:17px;font-weight:800;margin-top:2px">Marketplace Hai Chiều &amp; Sổ Cái Giao Dịch</div>
           </div>
-          <span class="badge b-green">26 bảng quan hệ</span>
+          <span class="badge b-green">D1–D5 + Marketplace</span>
         </div>
         <div class="grid g2" style="gap:10px" id="hero-stats"></div>
-        <div class="mt-3" style="background:rgba(217,45,32,.18);border:1px solid rgba(246,199,194,.35);border-radius:10px;padding:12px 14px;font-size:13px">
-          <b>Case sai lệch mẫu sẵn sàng kiểm tra:</b> PO 1.000 đôi găng tay · GRN nhận 950 · Hóa đơn 1.000 → Hệ thống tự phát hiện chênh 50 và khóa thanh toán.
-          <div class="mt-2"><a href="app.html?demo=sales@safetyfirst.vn#/cases" style="color:#FFD2CE;font-weight:700">Mở ngay Case sai lệch dưới góc nhìn Supplier →</a></div>
+        <div class="mt-3" style="background:rgba(47,120,234,.24);border:1px solid rgba(166,206,255,.35);border-radius:10px;padding:12px 14px;font-size:13px">
+          <b>Case Demo Trọng Tâm (RFQ-2026-001):</b> 1.000 đôi Găng tay phủ Nitrile · Mời 5 NCC · 4 báo giá đã nhận (36,3tr – 38,0tr ₫) · 1 NCC đang chờ (Demo Supplier 05).
+          <div class="mt-2"><a href="app.html?demo=purchaser@tanthinh.vn&to=%23%2Frfq%2FRFQ-2026-001" style="color:#A6CEFF;font-weight:700">Mở màn hình Received Quotations &amp; So sánh →</a></div>
         </div>
       </div>
     </div>
@@ -93,35 +94,38 @@
     <div class="grid g4">
       <div class="card kpi"><div class="lbl">Nhóm hàng 01</div><div class="bold mt-2" style="font-size:16px">MRO – Vật tư bảo trì</div><div class="sub">Dầu thủy lực, vòng bi, dây curoa, keo khóa ren, hóa chất bảo trì</div></div>
       <div class="card kpi"><div class="lbl">Nhóm hàng 02</div><div class="bold mt-2" style="font-size:16px">Bao bì đóng gói</div><div class="sub">Thùng carton 5 lớp, băng keo OPP, màng PE, dây đai PP, pallet</div></div>
-      <div class="card kpi"><div class="lbl">Nhóm hàng 03</div><div class="bold mt-2" style="font-size:16px">PPE – Bảo hộ lao động</div><div class="sub">Găng tay chống cắt, kính bảo hộ, khẩu trang N95, mũ, giày mũi thép</div></div>
+      <div class="card kpi"><div class="lbl">Nhóm hàng 03</div><div class="bold mt-2" style="font-size:16px">PPE – Bảo hộ lao động</div><div class="sub">Găng tay phủ Nitrile, kính bảo hộ, khẩu trang N95, mũ, giày mũi thép</div></div>
       <div class="card kpi"><div class="lbl">Nhóm hàng 04</div><div class="bold mt-2" style="font-size:16px">Dụng cụ công nghiệp</div><div class="sub">Thước cặp điện tử, máy mài góc, bộ lục giác, mỏ lết chuẩn hóa</div></div>
     </div>
   </section>
 
-  <!-- 8-Step Workflow -->
+  <!-- 9-Step Journey (with Onboarding + 8 core steps) -->
   <section class="sec-alt" id="workflow">
     <div class="sec">
-      <h2 class="sec-t">Quy trình nghiệp vụ bắt buộc: 8 bước RFQ-to-Pay</h2>
-      <p class="sec-p">Mọi giao dịch được liên kết từ yêu cầu báo giá đến trạng thái thanh toán — bảo đảm phân tách nhiệm vụ và truy vết đầy đủ.</p>
-      <div class="grid g4 mt-5">
-        <div class="wf-card"><div class="wf-n">1</div><h3>Business Registration</h3><p class="sm muted mt-1">Buyer &amp; Supplier đăng ký kèm MST; Admin xác minh trước khi mở quyền giao dịch.</p></div>
-        <div class="wf-card"><div class="wf-n">2</div><h3>RFQ Creation</h3><p class="sm muted mt-1">Buyer nhập sản phẩm, thông số, số lượng, đơn vị, hạn báo giá &amp; mời NCC phù hợp.</p></div>
-        <div class="wf-card"><div class="wf-n">3</div><h3>Quotation Submission</h3><p class="sm muted mt-1">Supplier gửi báo giá chi tiết theo dòng hàng, thời gian giao và điều khoản thương mại.</p></div>
-        <div class="wf-card"><div class="wf-n">4</div><h3>Quotation Comparison</h3><p class="sm muted mt-1">So sánh song song các báo giá kèm bộ trọng số DSS (Giá · Giao hàng · Hiệu suất NCC).</p></div>
-        <div class="wf-card"><div class="wf-n">5</div><h3>PO Approval</h3><p class="sm muted mt-1">Tạo PO từ báo giá chọn; Quản lý phê duyệt (người tạo PO không được tự duyệt).</p></div>
-        <div class="wf-card"><div class="wf-n">6</div><h3>Delivery &amp; GRN</h3><p class="sm muted mt-1">Supplier cập nhật giao hàng (hỗ trợ giao từng phần); Kho Buyer lập GRN xác nhận số đạt.</p></div>
-        <div class="wf-card"><div class="wf-n">7</div><h3>Three-Way Matching</h3><p class="sm muted mt-1">Tự động đối chiếu PO – GRN – Invoice; phát hiện sai lệch, tạo Case &amp; tái đối chiếu.</p></div>
-        <div class="wf-card"><div class="wf-n">8</div><h3>Payment &amp; Fee</h3><p class="sm muted mt-1">Chỉ hóa đơn Verified mới được duyệt thanh toán; tính phí hoa hồng bậc thang 1,5%–3,5%.</p></div>
+      <h2 class="sec-t">Hành trình người dùng toàn diện: Onboarding &amp; 8 bước RFQ-to-Pay</h2>
+      <p class="sec-p">Bổ sung bước <b>Supplier Discovery</b> trước khi tạo RFQ nhằm thể hiện đầy đủ mô hình marketplace hai chiều. Lưu ý: các mã quy trình (Process ID 1.0–6.0) và kho dữ liệu D1–D5 trong Báo cáo MIS vẫn được giữ nguyên.</p>
+      <div class="banner info mt-4">
+        <div><b>Hoạt động Onboarding: Supplier &amp; Buyer Registration + Business Verification</b> — Doanh nghiệp Buyer và Supplier đăng ký tài khoản kèm MST; Platform Manager xác minh hồ sơ trước khi tham gia tìm kiếm, mời thầu và giao dịch.</div>
+      </div>
+      <div class="grid g4 mt-4">
+        <div class="wf-card hl"><div class="wf-n">Bước 1 · Mới nhấn mạnh</div><h3>Supplier Discovery</h3><p class="sm muted mt-1">Buyer tìm kiếm theo từ khóa, lọc nhóm hàng, xem danh mục SP, MOQ, lead time và hiệu suất xác thực trước khi mời thầu.</p></div>
+        <div class="wf-card"><div class="wf-n">Bước 2 · Process 1.0</div><h3>RFQ Creation</h3><p class="sm muted mt-1">Tạo RFQ (ID, thông số, số lượng, hạn nộp) và gửi cùng lúc cho nhiều nhà cung cấp được chọn.</p></div>
+        <div class="wf-card"><div class="wf-n">Bước 3 · Process 2.0</div><h3>Supplier Quotation Submission</h3><p class="sm muted mt-1">Mỗi NCC nhận RFQ trong <b>RFQ Inbox</b>, gửi báo giá gồm đơn giá, phí giao, MOQ, lead time, điều khoản TT (không thấy giá đối thủ).</p></div>
+        <div class="wf-card hl"><div class="wf-n">Bước 4 · Process 3.0</div><h3>Quotation Comparison</h3><p class="sm muted mt-1">Buyer xem <b>Received Quotations</b> trên cùng số lượng &amp; thông số, so sánh song song và chủ động chọn NCC (không tự chọn giá rẻ nhất).</p></div>
+        <div class="wf-card"><div class="wf-n">Bước 5 · Process 4.0</div><h3>Purchase Order Approval</h3><p class="sm muted mt-1">Sinh PO kế thừa đầy đủ giá trị, phí giao, điều kiện từ báo giá chọn; Quản lý phê duyệt tách người tạo.</p></div>
+        <div class="wf-card"><div class="wf-n">Bước 6 · Process 5.0</div><h3>Delivery &amp; Goods Receipt (GRN)</h3><p class="sm muted mt-1">NCC cập nhật giao hàng; Nhân viên nhận hàng của Buyer kiểm đếm thực tế và lập GRN.</p></div>
+        <div class="wf-card"><div class="wf-n">Bước 7 · Process 6.0</div><h3>Three-Way Matching</h3><p class="sm muted mt-1">Tự động đối chiếu PO – GRN – Invoice; phát hiện sai lệch, tạo Discrepancy Case &amp; tái đối chiếu sau sửa.</p></div>
+        <div class="wf-card"><div class="wf-n">Bước 8 · Payment</div><h3>Payment &amp; Fee Tracking</h3><p class="sm muted mt-1">Chỉ hóa đơn Verified mới được duyệt thanh toán; ghi nhận thanh toán và tính phí giao dịch 1,5%–3,5%.</p></div>
       </div>
     </div>
   </section>
 
-  <!-- Interactive Three-Way Matching Sandbox -->
+  <!-- Linked Three-Way Matching Simulator -->
   <section class="sec" id="matching">
     <div class="row between wrap mb-4">
       <div>
-        <h2 class="sec-t">Trình mô phỏng Three-Way Matching trực tiếp (Chapter 5 &amp; Appendix D)</h2>
-        <p class="sec-p">Chạy trực tiếp trên hàm <code>SupplyLinkDB.evaluateMatch()</code> — thay đổi số liệu hoặc chọn kịch bản để xem hệ thống bắt sai lệch và khóa thanh toán.</p>
+        <h2 class="sec-t">Đối chiếu 3 bên (Three-Way Matching) liên kết dữ liệu giao dịch thật</h2>
+        <p class="sec-p">Chọn một giao dịch PO / Hóa đơn đang có trong CSDL để tải trực tiếp dữ liệu từ <code>SupplyLinkDB</code> hoặc điều chỉnh thử nghiệm các kịch bản sai lệch.</p>
       </div>
       <div class="chip-row">
         <button class="btn sm outline" data-preset="brief">1. Sai lệch 50 SP (Brief)</button>
@@ -131,9 +135,19 @@
       </div>
     </div>
 
+    <div class="card mb-4">
+      <div class="card-b row wrap between">
+        <div class="row wrap grow" style="gap:12px">
+          <label class="bold sm nowrap" for="m-tx">Nạp từ giao dịch thật trong CSDL:</label>
+          <select id="m-tx" style="max-width:480px"></select>
+        </div>
+        <a id="m-tx-link" class="btn sm outline" href="app.html">Mở chứng từ này trong App →</a>
+      </div>
+    </div>
+
     <div class="grid g-main">
       <div class="card">
-        <div class="card-h"><h3>Dữ liệu đầu vào 3 chứng từ</h3><span class="tag">1 dòng hàng mẫu</span></div>
+        <div class="card-h"><h3>Dữ liệu đầu vào 3 chứng từ</h3><span class="tag" id="m-tx-tag">Liên kết CSDL</span></div>
         <div class="card-b">
           <div class="grid g3">
             <div class="col" style="background:#F8FAFD;padding:14px;border-radius:10px;border:1px solid var(--line)">
@@ -154,7 +168,7 @@
           </div>
           <div class="row between wrap mt-4">
             <div class="row"><label class="sm bold">Dung sai đơn giá (%):</label><input type="number" id="m-tol" value="0.5" step="0.1" min="0" max="10" style="width:90px"></div>
-            <div class="sm muted">Ví dụ chuẩn Brief: PO 1.000 · GRN 950 · Hóa đơn 1.000 × 100.000 ₫</div>
+            <div class="sm muted" id="m-tx-note">Đang đối chiếu theo chứng từ mẫu trong CSDL.</div>
           </div>
         </div>
       </div>
@@ -170,20 +184,20 @@
   <section class="sec-alt" id="portals">
     <div class="sec">
       <h2 class="sec-t">3 Cổng nghiệp vụ chuyên biệt theo vai trò (RBAC)</h2>
-      <p class="sec-p">Đăng nhập một chạm vào từng vai trò để kiểm chứng luồng xử lý, phân tách nhiệm vụ và đồng bộ dữ liệu giữa các bên.</p>
+      <p class="sec-p">Đăng nhập một chạm vào từng vai trò để kiểm chứng toàn bộ hành trình từ tìm nhà cung cấp, báo giá nhiều bên đến đối chiếu hóa đơn.</p>
       <div class="grid g3 mt-5">
         <div class="portal-card">
           <span class="badge b-blue" style="align-self:flex-start">A · Buyer Portal</span>
           <h3 style="font-size:18px">Cổng Doanh nghiệp Mua hàng</h3>
           <ul>
-            <li>Duyệt danh mục 4 nhóm hàng &amp; NCC đã xác minh</li>
-            <li>Tạo RFQ đa dòng hàng &amp; mời nhà cung cấp</li>
-            <li>So sánh báo giá theo trọng số DSS</li>
-            <li>Phê duyệt / điều chỉnh PO (phân tách nhiệm vụ)</li>
-            <li>Ghi nhận GRN (hỗ trợ giao từng phần) &amp; thanh toán</li>
+            <li><b>Supplier Discovery:</b> tìm, lọc, xem hồ sơ &amp; chọn nhiều NCC</li>
+            <li>Tạo RFQ và gửi cùng lúc cho nhiều NCC, theo dõi tiến độ phản hồi</li>
+            <li><b>Received Quotations:</b> so sánh 4/5 báo giá &amp; chủ động chọn NCC</li>
+            <li>Phê duyệt PO (tách người tạo) &amp; Kho lập GRN (vai trò riêng)</li>
+            <li>Đối chiếu 3 bên &amp; ghi nhận thanh toán</li>
           </ul>
           <div class="col mt-2" style="margin-top:auto">
-            <a class="btn" href="app.html?demo=purchaser@tanthinh.vn#/dashboard">Đăng nhập: Nhân viên mua hàng</a>
+            <a class="btn" href="app.html?demo=purchaser@tanthinh.vn&to=%23%2Fsuppliers">Đăng nhập Buyer → Supplier Discovery</a>
             <div class="grid g2" style="gap:8px">
               <a class="btn sm outline" href="app.html?demo=manager@tanthinh.vn#/dashboard">Quản lý duyệt PO</a>
               <a class="btn sm outline" href="app.html?demo=warehouse@tanthinh.vn#/receiving">Kho nhận hàng (GRN)</a>
@@ -195,27 +209,27 @@
           <span class="badge b-violet" style="align-self:flex-start">B · Supplier Portal</span>
           <h3 style="font-size:18px">Cổng Nhà cung cấp Công nghiệp</h3>
           <ul>
-            <li>Quản lý hồ sơ năng lực &amp; danh mục sản phẩm</li>
-            <li>Nhận RFQ đúng nhóm hàng, gửi &amp; điều chỉnh báo giá</li>
-            <li>Xác nhận đơn hàng PO &amp; tạo phiếu giao hàng</li>
-            <li>Xuất hóa đơn điện tử &amp; tự động đối chiếu 3 bên</li>
-            <li>Chỉnh sửa hóa đơn khi có Discrepancy &amp; xem hiệu suất</li>
+            <li><b>RFQ Inbox:</b> xem các RFQ được gửi riêng cho doanh nghiệp mình</li>
+            <li>Gửi báo giá: đơn giá, MOQ, phí giao, lead time, điều khoản, xác nhận thông số</li>
+            <li>Không thể truy cập giá hay báo giá của đối thủ cạnh tranh</li>
+            <li>Xác nhận PO, tạo phiếu giao hàng &amp; xuất hóa đơn</li>
+            <li>Sửa hóa đơn khi có Discrepancy &amp; xem hiệu suất xác thực</li>
           </ul>
           <div class="col mt-2" style="margin-top:auto">
-            <a class="btn navy" href="app.html?demo=sales@minhlong.vn#/dashboard">Đăng nhập: Minh Long Industrial</a>
-            <a class="btn sm outline" href="app.html?demo=sales@safetyfirst.vn#/cases">Safety First (đang có Case sai lệch)</a>
+            <a class="btn navy" href="app.html?demo=sales@demo05.supplylink.demo&to=%23%2Frfqs">Demo Supplier 05 (Chờ báo giá RFQ-001)</a>
+            <a class="btn sm outline" href="app.html?demo=sales@demo01.supplylink.demo&to=%23%2Frfq%2FRFQ-2026-001">Demo Supplier 01 (Đã gửi báo giá)</a>
           </div>
         </div>
 
         <div class="portal-card">
           <span class="badge b-green" style="align-self:flex-start">C · Admin Portal</span>
-          <h3 style="font-size:18px">Cổng Quản trị Hệ thống (MIS/DSS)</h3>
+          <h3 style="font-size:18px">Cổng Quản trị Hệ thống (Platform Manager)</h3>
           <ul>
             <li>Xác minh doanh nghiệp (Buyer &amp; Supplier) theo MST</li>
-            <li>Quản lý tài khoản, phân quyền RBAC &amp; gói Premium</li>
-            <li>Giám sát toàn bộ RFQ, PO, Hóa đơn &amp; phễu chuyển đổi</li>
-            <li>Xử lý tranh chấp leo thang (Override / Từ chối)</li>
-            <li>Doanh thu hoa hồng, độ nhạy Leakage &amp; Audit Log</li>
+            <li>Giám sát RFQ, báo giá, PO, phễu chuyển đổi &amp; hiệu suất NCC</li>
+            <li>Xử lý tranh chấp đã chuyển cấp (không tự ý sửa chứng từ Buyer/NCC)</li>
+            <li>Doanh thu hoa hồng bậc thang (1,5%–3,5%), Premium &amp; Leakage</li>
+            <li>Báo cáo MIS/CBA &amp; Append-only Audit Log</li>
           </ul>
           <div class="col mt-2" style="margin-top:auto">
             <a class="btn success" href="app.html?demo=admin@supplylink.vn#/dashboard">Đăng nhập: Platform Manager</a>
@@ -254,16 +268,48 @@
   <script>
     (function () {
       const SLDB = window.SupplyLinkDB;
-      const db = SLDB.create({ storage: 'memory' });
+      const db = SLDB.create({});
       window.SupplyLinkSeed.run(db);
-      const rfqs = db.all('rfqs').length, pos = db.all('purchase_orders').length, invs = db.all('invoices').length, cases = db.all('discrepancy_cases').length;
+      const rfqs = db.all('rfqs').length, pos = db.all('purchase_orders').length, invs = db.all('invoices').length, sups = db.where('companies', c => c.type === 'supplier' && c.status === 'verified').length;
       document.getElementById('hero-stats').innerHTML = [
-        ['RFQ đang quản lý', rfqs], ['Đơn mua hàng (PO)', pos], ['Hóa đơn & Matching', invs], ['Discrepancy Cases', cases]
+        ['NCC đã xác minh', sups], ['RFQ đang quản lý', rfqs], ['Đơn mua hàng (PO)', pos], ['Hóa đơn & Matching', invs]
       ].map(x => '<div class="hero-stat"><div class="xs" style="color:#9CC0FF">' + x[0] + '</div><div style="font-size:24px;font-weight:800;margin-top:2px">' + x[1] + '</div></div>').join('');
 
       const g = id => document.getElementById(id);
+      const txSel = g('m-tx');
+      const invList = db.all('invoices').slice().reverse();
+      const txRecords = invList.map(inv => {
+        const po = db.find('purchase_orders', inv.po_id);
+        const pl = db.where('po_lines', l => l.po_id === po.id)[0];
+        const il = db.where('invoice_lines', l => l.invoice_id === inv.id)[0];
+        const grns = db.where('grns', x => x.po_id === po.id);
+        const gls = pl ? db.where('grn_lines', x => grns.some(y => y.id === x.grn_id) && x.po_line_id === pl.id) : [];
+        const acc = gls.reduce((s, x) => s + x.qty_accepted, 0);
+        return {
+          id: inv.id, label: inv.id + ' (' + inv.supplier_invoice_no + ') · ' + db.name(inv.supplier_id) + ' · [' + inv.status + ']',
+          poQty: pl ? pl.qty : 0, poPrice: pl ? pl.unit_price : 0, hasGrn: gls.length > 0, grnQty: acc,
+          invQty: il ? il.qty : 0, invPrice: il ? il.unit_price : 0, poFee: po.delivery_fee || 0, invFee: inv.delivery_fee || 0,
+          href: 'app.html?demo=manager@tanthinh.vn&to=' + encodeURIComponent('#/invoice/' + inv.id),
+          note: 'Liên kết chứng từ ' + inv.id + ' ↔ ' + po.id + (grns.length ? ' ↔ ' + grns.map(x => x.id).join(', ') : ' (chưa có GRN)')
+        };
+      });
+      txSel.innerHTML = txRecords.map((t, i) => '<option value="' + i + '">' + t.label + '</option>').join('');
+      const defIdx = Math.max(0, txRecords.findIndex(t => t.label.indexOf('SF-2026-0412') >= 0));
+      txSel.value = String(defIdx);
+
+      function loadTx(idx) {
+        const t = txRecords[idx]; if (!t) return;
+        g('m-po-qty').value = t.poQty; g('m-po-price').value = t.poPrice;
+        g('m-has-grn').checked = t.hasGrn; g('m-grn-qty').value = t.grnQty;
+        g('m-inv-qty').value = t.invQty; g('m-inv-price').value = t.invPrice;
+        g('m-tx-link').href = t.href;
+        g('m-tx-note').textContent = t.note;
+        g('m-tx-tag').textContent = t.id;
+        calc(t.poFee, t.invFee);
+      }
+
       const inputs = ['m-po-qty', 'm-po-price', 'm-has-grn', 'm-grn-qty', 'm-inv-qty', 'm-inv-price', 'm-tol'];
-      function calc() {
+      function calc(poFee, invFee) {
         const poQty = Number(g('m-po-qty').value) || 0;
         const poPrice = Number(g('m-po-price').value) || 0;
         const hasGrn = g('m-has-grn').checked;
@@ -276,6 +322,7 @@
         const ev = SLDB.evaluateMatch({
           poExists: true, poApproved: true, hasGrn: hasGrn,
           supplierPo: 'S1', supplierInv: 'S1', supplierGrn: hasGrn ? ['S1'] : [], tolPct: tol,
+          poDeliveryFee: Number(poFee) || 0, invDeliveryFee: Number(invFee) || 0,
           lines: [{ name: 'Sản phẩm công nghiệp', known: true, ordered: poQty, price: poPrice, accepted: hasGrn ? grnQty : 0, prior: 0, invQty: invQty, invPrice: invPrice }]
         });
         const labels = { verified: ['Verified / Matched', 'b-green', 'Đủ điều kiện thanh toán'], discrepancy: ['Discrepancy Detected', 'b-red', 'Thanh toán bị khóa'], pending_review: ['Pending Review', 'b-amber', 'Thanh toán bị khóa (chưa đủ GRN)'] };
@@ -285,8 +332,10 @@
         const issueHtml = ev.issues.map(i => '<div class="banner bad mt-3" style="margin-bottom:0"><div><b>' + i.label + ':</b> ' + i.message + '</div></div>').join('');
         g('m-out').innerHTML = '<div class="m-banner ' + ev.result + '"><div class="grow"><div style="font-size:18px;font-weight:800">' + lb[0] + '</div><div class="xs mt-1">Hóa đơn: <b>' + SLDB.fmtN(ev.totals.invoiced) + ' ₫</b> · Hợp lệ theo GRN: <b>' + (hasGrn ? SLDB.fmtN(ev.totals.expected) + ' ₫' : '—') + '</b></div></div></div>' + issueHtml + '<div class="mt-3">' + checksHtml + '</div>';
       }
-      inputs.forEach(id => g(id).addEventListener('input', calc));
-      inputs.forEach(id => g(id).addEventListener('change', calc));
+
+      txSel.addEventListener('change', () => loadTx(Number(txSel.value)));
+      inputs.forEach(id => g(id).addEventListener('input', () => { g('m-tx-tag').textContent = 'Thử nghiệm tùy chỉnh'; calc(0, 0); }));
+      inputs.forEach(id => g(id).addEventListener('change', () => { g('m-tx-tag').textContent = 'Thử nghiệm tùy chỉnh'; calc(0, 0); }));
 
       const presets = {
         brief: [1000, 100000, true, 950, 1000, 100000, 0.5],
@@ -298,9 +347,10 @@
         const p = presets[btn.dataset.preset];
         g('m-po-qty').value = p[0]; g('m-po-price').value = p[1]; g('m-has-grn').checked = p[2];
         g('m-grn-qty').value = p[3]; g('m-inv-qty').value = p[4]; g('m-inv-price').value = p[5]; g('m-tol').value = p[6];
-        calc();
+        g('m-tx-tag').textContent = 'Kịch bản mẫu';
+        calc(0, 0);
       }));
-      calc();
+      loadTx(defIdx);
     })();
   </script>
 </body>

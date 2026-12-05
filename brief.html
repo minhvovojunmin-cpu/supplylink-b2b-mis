@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Website Development Brief &amp; Technical Spec · SupplyLink B2B</title>
+  <title>Website Development Brief &amp; Demo Alignment Spec · SupplyLink B2B</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
@@ -37,7 +37,7 @@
       </a>
       <div class="row wrap" style="gap:16px">
         <a href="index.html">Trang chủ</a>
-        <a href="app.html">Mở ứng dụng</a>
+        <a href="app.html?demo=purchaser@tanthinh.vn&to=%23%2Frfq%2FRFQ-2026-001">Demo RFQ-2026-001</a>
         <a href="acceptance.html">Nghiệm thu E2E</a>
         <button class="btn sm" onclick="window.print()">In / Xuất PDF</button>
       </div>
@@ -47,150 +47,117 @@
   <div class="brief-wrap">
     <aside class="toc">
       <div class="xs muted bold mb-2" style="text-transform:uppercase;letter-spacing:.06em">Mục lục Brief cho IT</div>
-      <a href="#overview">1. Project Overview</a>
-      <a href="#roles">2. 3 User Portals &amp; Roles</a>
-      <a href="#modules">3. 9 Core Functional Modules</a>
-      <a href="#matching">4. Three-Way Matching Logic</a>
-      <a href="#erd">5. Logical ERD &amp; Architecture</a>
-      <a href="#priority">6. Scope Priority &amp; Roadmap</a>
-      <a href="#acceptance">7. 12-Step Acceptance Test</a>
+      <a href="#overview">1. Project Overview &amp; Journey</a>
+      <a href="#discovery">2. Supplier Discovery &amp; Multi-RFQ</a>
+      <a href="#roles">3. 3 Portals &amp; Strict RBAC</a>
+      <a href="#demo-rfq">4. Demo Data: RFQ-2026-001</a>
+      <a href="#matching">5. Three-Way Matching Logic</a>
+      <a href="#erd">6. Data Stores (D1–D5) &amp; Marketplace</a>
+      <a href="#acceptance">7. Final Demo Acceptance Criteria</a>
     </aside>
 
     <main class="doc">
       <section id="overview">
-        <h2>1. Project Overview &amp; Positioning</h2>
-        <div class="banner info"><div><b>Lưu ý cốt lõi cho đội IT:</b> SupplyLink B2B <b>không phải</b> website thương mại điện tử bán lẻ thông thường. Đây là nền tảng quản lý quy trình mua hàng công nghiệp <b>RFQ-to-Pay</b> có phê duyệt PO, xác nhận nhận hàng (GRN), đối chiếu hóa đơn 3 bên và kiểm toán chứng từ.</div></div>
-        <p><b>SupplyLink B2B</b> kết nối các doanh nghiệp sản xuất vừa và nhỏ (<b>Buyers</b>) tại TP.HCM &amp; các KCN lân cận với nhà phân phối / nhà sản xuất vật tư công nghiệp (<b>Suppliers</b>) trong 4 nhóm hàng:</p>
+        <h2>1. Project Overview &amp; 9-Step User Journey</h2>
+        <div class="banner info"><div><b>Lưu ý cốt lõi:</b> SupplyLink B2B <b>không phải</b> website TMĐT bán lẻ. Đây là nền tảng hai chiều kết nối Buyer SME sản xuất và Supplier công nghiệp tại Việt Nam qua 4 nhóm hàng (<b>MRO, Bao bì, PPE, Dụng cụ công nghiệp</b>), trọng tâm là <b>Supplier Discovery → Multi-Supplier Quotation Comparison → PO → GRN → Three-Way Matching</b>.</div></div>
+        <h3>Hành trình người dùng chuẩn (Onboarding + 8 bước)</h3>
+        <ol>
+          <li><b>Onboarding — Business Registration &amp; Verification:</b> Buyer &amp; Supplier đăng ký kèm MST; Platform Manager xác minh.</li>
+          <li><b>Supplier Discovery:</b> Buyer tìm kiếm NCC theo từ khóa, lọc nhóm hàng, xem danh mục SP, MOQ, lead time và hiệu suất xác thực.</li>
+          <li><b>RFQ Creation &amp; Multi-Supplier Invitations:</b> Tạo 1 RFQ và gửi đồng thời cho nhiều NCC đã chọn.</li>
+          <li><b>Supplier Quotation Submission (RFQ Inbox):</b> Mỗi NCC nhận RFQ riêng, gửi đơn giá, MOQ, phí giao, lead time, điều khoản TT, xác nhận thông số.</li>
+          <li><b>Quotation Comparison (Received Quotations):</b> Buyer so sánh song song trên cùng số lượng &amp; thông số, tự chủ chọn NCC (không tự động chọn giá rẻ nhất).</li>
+          <li><b>Purchase Order Approval:</b> Sinh PO kế thừa từ báo giá chọn; Quản lý phê duyệt (tách người tạo).</li>
+          <li><b>Delivery &amp; Goods Receipt (GRN):</b> NCC cập nhật giao hàng; Nhân viên nhận hàng lập GRN.</li>
+          <li><b>Three-Way Matching &amp; Discrepancy Handling:</b> Tự động đối chiếu PO – GRN – Invoice; xử lý sai lệch và tái đối chiếu.</li>
+          <li><b>Payment &amp; Transaction Fee Tracking:</b> Chỉ hóa đơn Verified mới được duyệt thanh toán; theo dõi phí hoa hồng (1,5%–3,5%).</li>
+        </ol>
+        <p class="xs muted mt-2">Lưu ý: Các mã quy trình trong Báo cáo MIS (Process 1.0–6.0) và logic Three-Way Matching không thay đổi.</p>
+      </section>
+
+      <section id="discovery">
+        <h2>2. Supplier Discovery, Multi-RFQ &amp; Comparison Rules</h2>
         <ul>
-          <li><b>MRO (Maintenance, Repair &amp; Operations):</b> Vật tư bảo trì, dầu mỡ công nghiệp, vòng bi, dây curoa, hóa chất.</li>
-          <li><b>Packaging materials:</b> Thùng carton, băng keo, màng PE, dây đai, pallet.</li>
-          <li><b>PPE (Personal Protective Equipment):</b> Găng tay, kính, khẩu trang N95, mũ, giày bảo hộ.</li>
-          <li><b>Standardized industrial tools:</b> Dụng cụ cầm tay, thiết bị đo lường, máy cầm tay tiêu chuẩn.</li>
+          <li><b>Tách bạch thông tin:</b> Phân biệt rõ dữ liệu do NCC cung cấp (danh mục SP, MOQ, lead time, khu vực giao) với hiệu suất xác thực bởi nền tảng (đơn hàng, đúng hạn, đánh giá). <b>NCC mới chưa có giao dịch không bị gán điểm hiệu suất giả.</b></li>
+          <li><b>1 RFQ → N Suppliers:</b> Theo dõi số NCC được mời, số báo giá đã nhận và số phản hồi đang chờ; trạng thái RFQ tự cập nhật khi NCC nộp báo giá.</li>
+          <li><b>Bảo mật báo giá:</b> Supplier chỉ thấy và sửa báo giá của chính mình trong <b>RFQ Inbox</b>, tuyệt đối không xem được giá của đối thủ.</li>
+          <li><b>So sánh công bằng:</b> Tất cả báo giá được đặt cạnh nhau trên cùng số lượng và thông số kỹ thuật của RFQ; Buyer toàn quyền cân nhắc trước khi tạo PO.</li>
         </ul>
       </section>
 
       <section id="roles">
-        <h2>2. Three Portals &amp; Role-Based Access Control (RBAC)</h2>
+        <h2>3. Three Portals &amp; Role-Based Access Control (RBAC)</h2>
         <div class="grid g3">
           <div class="erd-box">
             <b>A. Buyer Portal</b>
             <ul>
-              <li>Đăng ký &amp; xác minh doanh nghiệp</li>
-              <li>Duyệt danh mục sản phẩm &amp; NCC</li>
-              <li>Tạo &amp; phát hành RFQ đa dòng</li>
-              <li>So sánh báo giá (DSS trọng số)</li>
-              <li>Tạo &amp; phê duyệt PO (tách vai trò)</li>
-              <li>Lập GRN xác nhận hàng nhận &amp; thanh toán</li>
+              <li>Buyer Purchaser: Supplier Discovery, tạo RFQ, so sánh &amp; tạo PO</li>
+              <li>Buyer Approver: Phê duyệt/điều chỉnh PO, duyệt &amp; ghi nhận thanh toán</li>
+              <li><b>Receiving Personnel (vai trò riêng):</b> Lập &amp; chỉnh sửa GRN theo chứng từ thực tế</li>
             </ul>
           </div>
           <div class="erd-box">
             <b>B. Supplier Portal</b>
             <ul>
-              <li>Đăng ký &amp; quản lý hồ sơ, sản phẩm</li>
-              <li>Nhận RFQ đúng nhóm hàng</li>
-              <li>Gửi &amp; chỉnh sửa báo giá (lưu phiên bản)</li>
-              <li>Xác nhận / từ chối PO</li>
-              <li>Cập nhật giao hàng (hỗ trợ giao từng phần)</li>
-              <li>Xuất hóa đơn, sửa khi sai lệch &amp; xem hiệu suất</li>
+              <li>Quản lý hồ sơ &amp; danh mục SP</li>
+              <li>RFQ Inbox &amp; gửi/sửa báo giá (có version)</li>
+              <li>Xác nhận PO, tạo phiếu giao, xuất &amp; sửa hóa đơn của chính mình</li>
             </ul>
           </div>
           <div class="erd-box">
-            <b>C. Admin Portal</b>
+            <b>C. Admin Portal (Platform Manager)</b>
             <ul>
-              <li>Xác minh doanh nghiệp theo MST</li>
-              <li>Quản lý người dùng &amp; phân quyền RBAC</li>
-              <li>Giám sát RFQ, PO, Hóa đơn toàn sàn</li>
-              <li>Xử lý tranh chấp leo thang (Override / Từ chối)</li>
-              <li>Theo dõi doanh thu hoa hồng &amp; Premium</li>
-              <li>Báo cáo MIS &amp; Append-only Audit Log</li>
+              <li>Xác minh DN theo MST, quản lý user</li>
+              <li>Giám sát RFQ, báo giá, PO, doanh thu</li>
+              <li>Chỉ xử lý tranh chấp đã chuyển cấp (không tùy ý sửa chứng từ Buyer/NCC)</li>
             </ul>
           </div>
         </div>
       </section>
 
-      <section id="modules">
-        <h2>3. Core Functional Modules (Module 1 – Module 9)</h2>
+      <section id="demo-rfq">
+        <h2>4. Dữ liệu Demo Chuẩn: RFQ-2026-001 (Nitrile-coated Safety Gloves)</h2>
+        <p class="sm muted mb-2">RFQ: <b>RFQ-2026-001</b> · Sản phẩm: <b>Găng tay bảo hộ phủ Nitrile</b> · Số lượng: <b>1.000 đôi</b> · Giao tại: <b>TP. Hồ Chí Minh</b> · Dữ liệu minh họa, giá chưa bao gồm VAT (không phải chào giá thực tế):</p>
         <table class="tbl compact">
-          <thead><tr><th>Module</th><th>Tên phân hệ</th><th>Trách nhiệm nghiệp vụ chính</th></tr></thead>
+          <thead><tr><th>Nhà cung cấp (Demo)</th><th class="r">Đơn giá</th><th class="r">Phí giao hàng</th><th class="r">Tổng giá trị</th><th class="c">Lead Time</th><th>Thanh toán</th></tr></thead>
           <tbody>
-            <tr><td class="mono">M1</td><td><b>User &amp; Business Management</b></td><td>Đăng ký, xác minh doanh nghiệp, phân quyền RBAC (Purchaser / Approver / Receiving / Supplier / Admin).</td></tr>
-            <tr><td class="mono">M2</td><td><b>Product Catalogue</b></td><td>Phân loại 4 nhóm hàng, SKU, thông số kỹ thuật, đơn vị, MOQ, giá tham khảo, nhà cung cấp.</td></tr>
-            <tr><td class="mono">M3</td><td><b>RFQ Management</b></td><td>Tạo RFQ nhiều dòng hàng, hạn nộp báo giá, mời NCC đã xác minh theo nhóm hàng.</td></tr>
-            <tr><td class="mono">M4</td><td><b>Quotation Management</b></td><td>NCC gửi/sửa báo giá có version; Buyer so sánh giá, thời gian giao, hiệu suất NCC (DSS).</td></tr>
-            <tr><td class="mono">M5</td><td><b>Purchase Order Management</b></td><td>Sinh PO từ báo giá chọn; phê duyệt tách người tạo/người duyệt; theo dõi trạng thái &amp; sửa PO có lý do.</td></tr>
-            <tr><td class="mono">M6</td><td><b>Delivery &amp; Goods Receipt</b></td><td>NCC tạo phiếu giao hàng từng phần; Buyer xác nhận thực nhận/chấp nhận/từ chối qua GRN.</td></tr>
-            <tr><td class="mono">M7</td><td><b>Three-Way Matching &amp; Discrepancy</b></td><td>Tự động đối chiếu PO – GRN – Invoice; tạo Case ID, phân chủ xử lý, sửa chứng từ, tự re-match.</td></tr>
-            <tr><td class="mono">M8</td><td><b>Payment Tracking</b></td><td>Cổng chặn thanh toán nếu chưa Verified; ghi nhận thanh toán &amp; tính hoa hồng 1,5%–3,5%.</td></tr>
-            <tr><td class="mono">M9</td><td><b>Management Dashboard</b></td><td>KPIs vận hành, phễu chuyển đổi RFQ-to-Pay, hiệu suất NCC, doanh thu, phân tích Leakage &amp; CBA.</td></tr>
+            <tr><td><b>Demo Supplier 01</b></td><td class="r">36.500 ₫</td><td class="r">350.000 ₫</td><td class="r"><b>36.850.000 ₫</b></td><td class="c">5 ngày</td><td>Net 30</td></tr>
+            <tr><td><b>Demo Supplier 02</b></td><td class="r">38.000 ₫</td><td class="r">Included</td><td class="r"><b>38.000.000 ₫</b></td><td class="c">3 ngày</td><td>Net 15</td></tr>
+            <tr><td><b>Demo Supplier 03</b></td><td class="r">35.800 ₫</td><td class="r">500.000 ₫</td><td class="r"><b>36.300.000 ₫</b></td><td class="c">8 ngày</td><td>50% advance</td></tr>
+            <tr><td><b>Demo Supplier 04</b></td><td class="r">37.200 ₫</td><td class="r">Included</td><td class="r"><b>37.200.000 ₫</b></td><td class="c">4 ngày</td><td>Net 30</td></tr>
+            <tr class="hl"><td><b>Demo Supplier 05</b></td><td class="r"><span class="badge b-amber">Pending</span></td><td class="r">Pending</td><td class="r">Pending</td><td class="c">Pending</td><td>Pending</td></tr>
           </tbody>
         </table>
       </section>
 
       <section id="matching">
-        <h2>4. Three-Way Matching &amp; Discrepancy Handling (Chapter 5 &amp; Appendix D)</h2>
-        <p>Hệ thống tự động đối chiếu <b>Approved PO</b> – <b>GRN (accepted qty)</b> – <b>Supplier Invoice</b>. Hóa đơn thiếu GRN hoặc chứng từ chưa đầy đủ luôn xếp loại <b>Pending Review</b> (không bao giờ là Matched). Chỉ hóa đơn <b>Verified / Matched</b> mới được chuyển sang bước thanh toán.</p>
-        <h3 class="mt-3">Ví dụ kiểm chứng bắt buộc (PO 1.000 · GRN 950 · Hóa đơn 1.000)</h3>
-        <table class="tbl compact mt-2">
-          <thead><tr><th>Tiêu chí</th><th class="r">Approved PO</th><th class="r">GRN (Nhận đạt)</th><th class="r">Supplier Invoice v1</th><th>Kết quả hệ thống</th></tr></thead>
-          <tbody>
-            <tr class="bad"><td><b>Số lượng</b></td><td class="r">1.000</td><td class="r">950</td><td class="r">1.000</td><td><span class="badge b-red">Discrepancy (+50 vượt GRN)</span></td></tr>
-            <tr><td><b>Đơn giá</b></td><td class="r">100.000 ₫</td><td class="r">—</td><td class="r">100.000 ₫</td><td><span class="badge b-green">Khớp</span></td></tr>
-            <tr class="good"><td><b>Sau khi NCC sửa HĐ v2</b></td><td class="r">1.000</td><td class="r">950</td><td class="r">950</td><td><span class="badge b-green">Auto Re-match → Verified</span></td></tr>
-          </tbody>
-        </table>
-        <ul class="mt-3">
-          <li><b>Phân quyền sửa chứng từ:</b> Supplier chỉ sửa Invoice của mình; Buyer Approver sửa PO; Receiving/Approver sửa GRN theo chứng từ thực tế.</li>
-          <li><b>Version &amp; Audit Trail:</b> Mỗi lần sửa tạo phiên bản mới, lưu giá trị trước/sau, người sửa, thời gian, lý do và tự động kích hoạt đối chiếu lại.</li>
-        </ul>
+        <h2>5. Three-Way Matching &amp; Discrepancy Handling (Chapter 5 &amp; Appendix D)</h2>
+        <p>Giữ nguyên toàn bộ rule đối chiếu PO – GRN – Invoice, phân quyền sửa chứng từ (Supplier sửa Invoice, Approver sửa PO, Receiving sửa GRN), tự động re-match và cổng chặn thanh toán nếu chưa <b>Verified / Matched</b>. Giao dịch PO kế thừa trực tiếp từ báo giá đã chọn được dùng xuyên suốt tới GRN, Invoice và Three-Way Matching.</p>
       </section>
 
       <section id="erd">
-        <h2>5. Logical ERD (11 Core Entities) &amp; System Architecture</h2>
-        <p class="mb-3">Thiết kế theo Figure 7 &amp; Figure 8 trong Báo cáo MIS (tham chiếu chi tiết hợp đồng REST API tại <code>docs/API.md</code>):</p>
+        <h2>6. Tách biệt Marketplace Master Data &amp; Kho D1–D5</h2>
         <div class="erd-grid">
-          <div class="erd-box"><b>SUPPLIER / BUYER</b><br><span class="xs muted">company_id (PK), tax_code, status, premium</span></div>
-          <div class="erd-box"><b>PURCHASE_ORDER &amp; PO_LINE_ITEM</b><br><span class="xs muted">po_id (PK), supplier_id (FK), version_no, status</span></div>
-          <div class="erd-box"><b>GOODS_RECEIPT &amp; GRN_LINE_ITEM</b><br><span class="xs muted">grn_id (PK), po_id (FK), received/accepted/rejected</span></div>
-          <div class="erd-box"><b>VENDOR_INVOICE &amp; INVOICE_LINE</b><br><span class="xs muted">invoice_id (PK), po_id (FK), version_no, status</span></div>
-          <div class="erd-box"><b>TOLERANCE_RULE &amp; MATCHING_RUN</b><br><span class="xs muted">match_run_id (PK), input_versions, result</span></div>
-          <div class="erd-box"><b>DISCREPANCY_CASE &amp; REVISION/AUDIT</b><br><span class="xs muted">case_id, owner_role, before/after, reason (append-only)</span></div>
+          <div class="erd-box"><b>Marketplace Master (tách riêng)</b><br><span class="xs muted">companies (Supplier Profile), products (Catalogue), categories, ratings</span></div>
+          <div class="erd-box"><b>D1 – D2 (Sourcing)</b><br><span class="xs muted">rfqs, rfq_lines, rfq_invites (1→N), quotations (1→N), quotation_lines, revisions</span></div>
+          <div class="erd-box"><b>D3 – D5 (PO, GRN &amp; Matching)</b><br><span class="xs muted">purchase_orders, grns, invoices, matching_runs, discrepancy_cases, audit_log (ERD giữ nguyên)</span></div>
         </div>
       </section>
 
-      <section id="priority">
-        <h2>6. Phạm vi ưu tiên MVP &amp; Lộ trình triển khai</h2>
-        <table class="tbl compact">
-          <thead><tr><th>Hạng mục</th><th>Giai đoạn</th><th>Mức ưu tiên</th></tr></thead>
-          <tbody>
-            <tr><td>Buyer / Supplier Registration &amp; Verification</td><td>Phase 1 – Core MVP</td><td><span class="badge b-red">Bắt buộc</span></td></tr>
-            <tr><td>Product Catalogue, RFQ &amp; Quotation Comparison (DSS)</td><td>Phase 1 – Core MVP</td><td><span class="badge b-red">Bắt buộc</span></td></tr>
-            <tr><td>PO Management, Delivery &amp; GRN Recording</td><td>Phase 1 – Core MVP</td><td><span class="badge b-red">Bắt buộc</span></td></tr>
-            <tr><td>Three-Way Matching, Discrepancy Case &amp; Audit Trail</td><td>Phase 2 – Transaction Mgmt</td><td><span class="badge b-red">Bắt buộc</span></td></tr>
-            <tr><td>Payment Status Tracking &amp; Admin Management Dashboard</td><td>Phase 2 – Transaction Mgmt</td><td><span class="badge b-red">Bắt buộc</span></td></tr>
-            <tr><td>Payment Gateway / ERP API Integration / AI DSS</td><td>Phase 3 – Advanced</td><td><span class="badge b-slate">Giai đoạn sau</span></td></tr>
-          </tbody>
-        </table>
-      </section>
-
       <section id="acceptance">
-        <h2>7. Kịch bản kiểm thử nghiệm thu End-to-End (12 bước)</h2>
+        <h2>7. Final Demo Acceptance Criteria (12 bước trình diễn cho Giảng viên)</h2>
         <ol>
-          <li>Buyer đăng nhập và tạo RFQ mua 1.000 sản phẩm.</li>
-          <li>Hai Supplier gửi báo giá.</li>
-          <li>Buyer so sánh và chọn Supplier A.</li>
-          <li>Hệ thống tạo PO và Quản lý phê duyệt.</li>
-          <li>Supplier A xác nhận và giao hàng.</li>
-          <li>Buyer xác nhận thực nhận 950 sản phẩm (GRN).</li>
-          <li>Supplier gửi Invoice với số lượng 1.000.</li>
-          <li>Hệ thống tự động phát hiện sai lệch 50 sản phẩm.</li>
-          <li>Hệ thống tạo Discrepancy Case và thông báo Supplier.</li>
-          <li>Supplier chỉnh sửa Invoice xuống 950, hệ thống tự động đối chiếu lại.</li>
-          <li>Invoice chuyển sang Verified (và Case tự đóng).</li>
-          <li>Buyer cập nhật trạng thái thanh toán &amp; hệ thống tính phí giao dịch.</li>
+          <li>Đăng nhập Buyer → Tìm kiếm và xem ít nhất 5 nhà cung cấp trong <b>Supplier Discovery</b>.</li>
+          <li>Tạo RFQ mua 1.000 đôi găng tay bảo hộ và mời cả 5 nhà cung cấp.</li>
+          <li>Đăng nhập lần lượt các tài khoản Supplier qua <b>RFQ Inbox</b> và gửi 4 báo giá khác nhau.</li>
+          <li>Đăng nhập lại Buyer → thấy 4 báo giá đã nhận và 1 phản hồi đang chờ (<i>Demo Supplier 05</i>).</li>
+          <li>So sánh song song các báo giá trên cùng số lượng &amp; thông số (hệ thống không tự chọn giá rẻ nhất).</li>
+          <li>Chọn 1 Supplier và tạo PO kế thừa đầy đủ thông tin báo giá.</li>
+          <li>Tiếp tục giao dịch sang Phê duyệt PO → Giao hàng → Lập GRN → Gửi Invoice → Three-Way Matching &amp; xử lý sai lệch.</li>
         </ol>
         <div class="row wrap mt-4">
-          <a class="btn success" href="acceptance.html">▶ Chạy kiểm thử E2E ngay trên trình duyệt</a>
-          <a class="btn outline" href="app.html?demo=admin@supplylink.vn&to=%23%2Facceptance">Mở trong Admin Portal</a>
+          <a class="btn" href="app.html?demo=purchaser@tanthinh.vn&to=%23%2Frfq%2FRFQ-2026-001">Mở Demo RFQ-2026-001 →</a>
+          <a class="btn success" href="acceptance.html">▶ Chạy kiểm thử tự động 22 bước</a>
         </div>
       </section>
     </main>

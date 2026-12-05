@@ -5,7 +5,7 @@
   const DB = SLDB.create({});
   window.SupplyLinkSeed.run(DB);
 
-  const App = window.App = { db: DB, svc: DB.svc, routes: [], act: {}, form: {}, change: {}, cart: [], ui: {}, charts: {} };
+  const App = window.App = { db: DB, svc: DB.svc, routes: [], act: {}, form: {}, change: {}, cart: [], inviteSuppliers: [], ui: {}, charts: {} };
 
   /* ------------------------- helpers ------------------------- */
   const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -67,7 +67,7 @@
   const ic = (n, cls) => '<svg class="i ' + (cls || '') + '" viewBox="0 0 24 24" aria-hidden="true">' + (P[n] || P.info) + '</svg>';
 
   const STATUS = {
-    rfq: { draft: ['Nháp', 'slate'], open: ['Đang mở', 'blue'], closed: ['Đã đóng báo giá', 'amber'], awarded: ['Đã trao thầu', 'green'], cancelled: ['Đã hủy', 'slate'] },
+    rfq: { draft: ['Nháp', 'slate'], open: ['Đang nhận báo giá', 'blue'], responded: ['Đã đủ phản hồi', 'green'], closed: ['Đã đóng báo giá', 'amber'], awarded: ['Đã trao thầu', 'green'], cancelled: ['Đã hủy', 'slate'] },
     quo: { submitted: ['Đã gửi', 'blue'], revised: ['Đã điều chỉnh', 'violet'], selected: ['Được chọn', 'green'], rejected: ['Không được chọn', 'slate'], withdrawn: ['Đã rút', 'slate'] },
     po: { pending_approval: ['Chờ phê duyệt', 'amber'], approved: ['Chờ NCC xác nhận', 'blue'], rejected: ['Bị từ chối', 'red'], supplier_rejected: ['NCC từ chối', 'red'], supplier_accepted: ['NCC đã xác nhận', 'blue'], in_delivery: ['Đang giao hàng', 'violet'], partially_received: ['Nhận một phần', 'violet'], received: ['Đã nhận đủ', 'green'], invoiced: ['Đã xuất hóa đơn', 'blue'], closed: ['Hoàn tất', 'green'], cancelled: ['Đã hủy', 'slate'] },
     inv: { submitted: ['Đã gửi', 'blue'], pending_review: ['Pending Review', 'amber'], discrepancy: ['Discrepancy', 'red'], verified: ['Verified / Matched', 'green'], payment_authorized: ['Đã duyệt thanh toán', 'violet'], paid: ['Đã thanh toán', 'green'], rejected: ['Bị từ chối', 'slate'] },
@@ -132,7 +132,8 @@
   function lastMonths(n) { const out = [], d = new Date(); d.setDate(1); for (let i = n - 1; i >= 0; i--) { const x = new Date(d.getFullYear(), d.getMonth() - i, 1); out.push({ key: x.getFullYear() + '-' + pad2(x.getMonth() + 1), label: 'T' + (x.getMonth() + 1) }); } return out; }
   Object.assign(App.charts, { barChart: barChart, donut: donut, funnel: funnel, monthKey: monthKey, lastMonths: lastMonths });
 
-  Object.assign(App.ui, { esc: esc, num: num, money: money, moneyShort: moneyShort, date: date, dt: dt, ago: ago, daysLeft: daysLeft, initials: initials, pct: pct, sum: sum, uniq: uniq, ic: ic, badge: badge, table: table, kpi: kpi, pageHead: pageHead, banner: banner, card: card, tabs: tabs, field: field, link: link, csv: csv, STATUS: STATUS, ISSUE: ISSUE, OWNER: OWNER });
+  const rfqBadge = r => { if (r.status === 'open') { const x = DB.rfqResponses(r.id); if (x.complete) return badge('rfq', 'responded'); } return badge('rfq', r.status); };
+  Object.assign(App.ui, { rfqBadge: rfqBadge, esc: esc, num: num, money: money, moneyShort: moneyShort, date: date, dt: dt, ago: ago, daysLeft: daysLeft, initials: initials, pct: pct, sum: sum, uniq: uniq, ic: ic, badge: badge, table: table, kpi: kpi, pageHead: pageHead, banner: banner, card: card, tabs: tabs, field: field, link: link, csv: csv, STATUS: STATUS, ISSUE: ISSUE, OWNER: OWNER });
 
   /* ------------------------- session ------------------------- */
   App.uid = () => sessionStorage.getItem('sl.uid');
@@ -175,8 +176,8 @@
   App.nav = href => { if (location.hash === href) App.refresh(); else location.hash = href; };
 
   const NAV = {
-    buyer: [['Tổng quan', [['/dashboard', 'home', 'Dashboard']]], ['Mua hàng', [['/catalogue', 'layers', 'Danh mục & NCC'], ['/rfqs', 'clip', 'Yêu cầu báo giá (RFQ)'], ['/pos', 'file', 'Đơn mua hàng (PO)'], ['/receiving', 'truck', 'Nhận hàng (GRN)']]], ['Đối soát & Thanh toán', [['/invoices', 'scale', 'Hóa đơn & 3-Way Match'], ['/cases', 'alert', 'Xử lý sai lệch'], ['/payments', 'dollar', 'Thanh toán']]], ['Quản lý', [['/team', 'users', 'Nhân sự'], ['/profile', 'building', 'Hồ sơ doanh nghiệp']]]],
-    supplier: [['Tổng quan', [['/dashboard', 'home', 'Dashboard']]], ['Bán hàng', [['/rfqs', 'clip', 'RFQ nhận được'], ['/quotes', 'tag', 'Báo giá của tôi'], ['/pos', 'file', 'Đơn hàng (PO)'], ['/products', 'box', 'Danh mục sản phẩm']]], ['Hóa đơn & Thanh toán', [['/invoices', 'receipt', 'Hóa đơn'], ['/cases', 'alert', 'Sai lệch cần xử lý'], ['/payments', 'dollar', 'Thanh toán']]], ['Quản lý', [['/performance', 'trend', 'Hiệu suất NCC'], ['/team', 'users', 'Nhân sự'], ['/profile', 'building', 'Hồ sơ doanh nghiệp']]]],
+    buyer: [['Tổng quan', [['/dashboard', 'home', 'Dashboard']]], ['Mua hàng', [['/suppliers', 'search', 'Tìm nhà cung cấp'], ['/catalogue', 'layers', 'Danh mục sản phẩm'], ['/rfqs', 'clip', 'My RFQs & Báo giá'], ['/pos', 'file', 'Đơn mua hàng (PO)'], ['/receiving', 'truck', 'Nhận hàng (GRN)']]], ['Đối soát & Thanh toán', [['/invoices', 'scale', 'Hóa đơn & 3-Way Match'], ['/cases', 'alert', 'Xử lý sai lệch'], ['/payments', 'dollar', 'Thanh toán']]], ['Quản lý', [['/team', 'users', 'Nhân sự'], ['/profile', 'building', 'Hồ sơ doanh nghiệp']]]],
+    supplier: [['Tổng quan', [['/dashboard', 'home', 'Dashboard']]], ['Bán hàng', [['/rfqs', 'clip', 'RFQ Inbox'], ['/quotes', 'tag', 'Báo giá của tôi'], ['/pos', 'file', 'Đơn hàng (PO)'], ['/products', 'box', 'Danh mục sản phẩm']]], ['Hóa đơn & Thanh toán', [['/invoices', 'receipt', 'Hóa đơn'], ['/cases', 'alert', 'Sai lệch cần xử lý'], ['/payments', 'dollar', 'Thanh toán']]], ['Quản lý', [['/performance', 'trend', 'Hiệu suất NCC'], ['/team', 'users', 'Nhân sự'], ['/profile', 'building', 'Hồ sơ doanh nghiệp']]]],
     admin: [['Tổng quan', [['/dashboard', 'home', 'Management Dashboard']]], ['Vận hành', [['/verification', 'shield', 'Xác minh doanh nghiệp'], ['/companies', 'building', 'Doanh nghiệp'], ['/users', 'users', 'Người dùng & quyền']]], ['Giao dịch', [['/rfqs', 'clip', 'RFQ'], ['/pos', 'file', 'PO & giao dịch'], ['/invoices', 'scale', 'Hóa đơn & Matching'], ['/cases', 'alert', 'Sai lệch & tranh chấp']]], ['Tài chính & Báo cáo', [['/revenue', 'dollar', 'Doanh thu & phí'], ['/reports', 'chart', 'Báo cáo quản trị'], ['/audit', 'history', 'Nhật ký kiểm toán']]], ['Hệ thống', [['/settings', 'sliders', 'Cấu hình & dữ liệu'], ['/acceptance', 'checkc', 'Nghiệm thu E2E']]]]
   };
 
@@ -190,7 +191,7 @@
     } else if (me.side === 'supplier') {
       c['/pos'] = DB.where('purchase_orders', p => p.supplier_id === cid && p.status === 'approved').length;
       c['/cases'] = DB.where('discrepancy_cases', k => k.supplier_id === cid && k.status === 'open' && k.owner_role === 'supplier').length;
-      c['/rfqs'] = DB.where('rfq_invites', i => i.supplier_id === cid && i.status === 'invited' && DB.find('rfqs', i.rfq_id).status === 'open').length;
+      c['/rfqs'] = DB.where('rfq_invites', i => i.supplier_id === cid && ['invited', 'viewed'].indexOf(i.status) >= 0 && DB.find('rfqs', i.rfq_id).status === 'open').length;
     } else {
       c['/verification'] = DB.where('companies', k => k.status === 'pending').length;
       c['/cases'] = DB.where('discrepancy_cases', k => k.status === 'escalated').length;
@@ -268,7 +269,7 @@
   document.addEventListener('input', e => { const t = e.target.closest('[data-input]'); if (t && App.change[t.dataset.input]) run(() => App.change[t.dataset.input](t, e)); });
   document.addEventListener('keydown', e => { if (e.key === 'Escape') App.closeModal(); });
   window.addEventListener('hashchange', () => { App.closeModal(); window.scrollTo(0, 0); render(); });
-  window.addEventListener('storage', e => { if (e.key === 'supplylink.db.v1') { DB.reload(); if (!document.getElementById('modal-root')) render(); } });
+  window.addEventListener('storage', e => { if (e.key === 'supplylink.db.v2') { DB.reload(); if (!document.getElementById('modal-root')) render(); } });
 
   App.act.closeModal = () => App.closeModal();
   App.act.menu = () => document.getElementById('sidebar').classList.toggle('open');
@@ -288,7 +289,7 @@
   App.act.markAllRead = () => { DB.svc.markRead(App.uid()); App.refresh(); };
   App.act.userMenu = () => {
     const me = App.me(), pop = document.getElementById('user-pop'); if (pop.innerHTML) { pop.innerHTML = ''; return; }
-    const accs = [['purchaser@tanthinh.vn', 'Buyer · Nhân viên mua hàng'], ['manager@tanthinh.vn', 'Buyer · Quản lý phê duyệt'], ['warehouse@tanthinh.vn', 'Buyer · Nhân viên nhận hàng'], ['sales@minhlong.vn', 'Supplier · Minh Long'], ['sales@safetyfirst.vn', 'Supplier · Safety First'], ['admin@supplylink.vn', 'Admin · Platform Manager']];
+    const accs = [['purchaser@tanthinh.vn', 'Buyer · Nhân viên mua hàng'], ['manager@tanthinh.vn', 'Buyer · Quản lý phê duyệt'], ['warehouse@tanthinh.vn', 'Buyer · Nhân viên nhận hàng'], ['sales@minhlong.vn', 'Supplier · Minh Long'], ['sales@safetyfirst.vn', 'Supplier · Safety First'], ['sales@demo01.supplylink.demo', 'Demo Supplier 01 (Đã báo giá)'], ['sales@demo05.supplylink.demo', 'Demo Supplier 05 (Pending RFQ-001)'], ['admin@supplylink.vn', 'Admin · Platform Manager']];
     pop.innerHTML = '<div class="pop" style="width:300px"><div style="padding:14px 16px;border-bottom:1px solid var(--line)"><b>' + esc(me.name) + '</b><div class="xs muted">' + esc(me.email) + '</div><div class="xs muted">' + esc(SLDB.ROLE_LABEL[me.role]) + '</div></div><div style="padding:8px 8px 4px" class="xs faint">&nbsp;ĐỔI VAI TRÒ NHANH (DEMO)</div>' + accs.filter(a => a[0] !== me.email).map(a => '<a class="ntf" href="#" data-act="switchUser" data-email="' + a[0] + '"><div class="grow"><div class="sm bold">' + a[1] + '</div><div class="xs muted">' + a[0] + '</div></div></a>').join('') + '<a class="ntf" href="#" data-act="logout">' + ic('logout', 's14') + ' <b class="sm">Đăng xuất</b></a></div>';
   };
   App.act.switchUser = d => { App.login(d.email, 'demo123'); location.hash = '#/dashboard'; render(); };
